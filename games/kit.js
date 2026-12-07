@@ -46,8 +46,12 @@ K.yay=()=>K.tone([523,659,784,1047,784,1047],.1,'triangle',.2);
 K.PENTA=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880,1047];
 
 // ---- 声 ----
-let jp=null;K.voice=true;
-K.say=(s,rate=.95,pitch=1.3)=>{if(!K.voice)return;try{const ss=speechSynthesis;if(!jp)jp=ss.getVoices().find(v=>/^ja/i.test(v.lang))||null;ss.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='ja-JP';if(jp)u.voice=jp;u.rate=rate;u.pitch=pitch;u.volume=Math.min(1,K.S.vol*1.1);ss.speak(u)}catch(e){}};
+let jp=null,jpKey=null;K.voice=true;
+const vScore=v=>(/premium|プレミアム/i.test(v.name+v.voiceURI)?30:/enhanced|拡張|高品質|siri/i.test(v.name+v.voiceURI)?20:0)+(/kyoko|o-ren|otoya|hattori|google/i.test(v.name)?5:0)+(v.localService?1:0);
+K.voices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a))}catch(e){return[]}};
+const pickV=()=>{const vs=K.voices();return vs.find(v=>v.name===K.S.voice)||vs[0]||null};
+try{speechSynthesis.addEventListener('voiceschanged',()=>{jp=null})}catch(e){}
+K.say=(s,rate=.95,pitch=1.3)=>{if(!K.voice)return;try{const ss=speechSynthesis;if(!jp||jpKey!==K.S.voice){jp=pickV();jpKey=K.S.voice}ss.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='ja-JP';if(jp)u.voice=jp;u.rate=rate*(K.S.vrate||1);u.pitch=Math.max(.5,Math.min(2,1+(pitch-1)*.5+((K.S.vpitch||1)-1)));u.volume=Math.min(1,K.S.vol*1.1);ss.speak(u)}catch(e){}};
 
 K.praise=(w='すごいね！')=>K.say((K.S.name?K.S.name+'、':'')+w,1,1.35);
 

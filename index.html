@@ -105,6 +105,13 @@ input[type=file]{display:none}
     <input type="text" id="sName" placeholder="例：たろうくん" maxlength="20">
     <h3>音の大きさ</h3>
     <input type="range" id="sVol" min="0" max="1" step="0.05">
+    <h3>しゃべる声</h3>
+    <p>iPadの「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で「拡張」「プレミアム」の声をダウンロードすると、ぐっと自然になります（ここに出てきます）。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="sVoice" style="font-size:16px;padding:6px;max-width:100%"></select><button id="sVtest" style="font-size:16px;padding:6px 14px">ためす</button></div>
+    <p style="margin-top:8px">声の高さ</p>
+    <input type="range" id="sVpitch" min="0.6" max="1.4" step="0.05">
+    <p>しゃべる速さ</p>
+    <input type="range" id="sVrate" min="0.6" max="1.3" step="0.05">
     <h3>遊ぶ時間のタイマー</h3>
     <div class="seg" id="sTimer"></div>
     <p id="tLeft" style="margin-top:6px"></p>
@@ -212,7 +219,7 @@ holdBtn($('gear'),1500,$('ghint'),openSet);
 const TIMERS=[[0,'なし'],[10,'10分'],[15,'15分'],[20,'20分'],[30,'30分'],[45,'45分']];
 function showLeft(){const e=tEnd();$('tLeft').textContent=K.S.timer&&e?`のこり ${Math.max(0,Math.ceil((e-Date.now())/60000))} 分（最初に遊びを開いた時から数えます）`:K.S.timer?'次に遊びを開いた時からスタートします':''}
 function openSet(){
-  $('sName').value=K.S.name;$('sVol').value=K.S.vol;
+  $('sName').value=K.S.name;$('sVol').value=K.S.vol;fillV();$('sVpitch').value=K.S.vpitch||1;$('sVrate').value=K.S.vrate||1;
   const st=$('sTimer');st.innerHTML='';for(const[m,l]of TIMERS){const b=document.createElement('button');b.textContent=l;b.className=K.S.timer===m?'on':'';b.onclick=()=>{K.S.timer=m;setEnd(0);K.saveS();openSet()};st.appendChild(b)}
   showLeft();renderPh();
   const gl=$('sGames');gl.innerHTML='';for(const gm of GAMES){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!K.S.hidden.includes(gm.f);
@@ -227,6 +234,12 @@ $('sFile').onchange=async e=>{const files=[...e.target.files];e.target.value='';
   for(const f of files){const p=await K.loadPhoto(f).catch(()=>null);if(!p)continue;const list=K.rawPhotos();list.push(p);if(!K.savePhotos(list)){full=true;break}}
   $('sMsg').textContent=full?'これ以上は保存できません。いらない写真を消してください。':'';renderPh()};
 $('sName').oninput=()=>{K.S.name=$('sName').value.trim();K.saveS()};
+function fillV(){const sel=$('sVoice'),vs=K.voices();sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='おまかせ（いちばん良い声）';sel.appendChild(o0);for(const v of vs){const o=document.createElement('option');o.value=v.name;o.textContent=v.name;sel.appendChild(o)}sel.value=K.S.voice||''}
+try{speechSynthesis.addEventListener('voiceschanged',()=>{if($('set').classList.contains('on'))fillV()})}catch(e){}
+$('sVoice').onchange=()=>{K.S.voice=$('sVoice').value;K.saveS();K.say('しゅっぱつ！')};
+$('sVtest').onclick=()=>K.say('しゅっぱつ！ すごいね！');
+$('sVpitch').oninput=()=>{K.S.vpitch=+$('sVpitch').value;K.saveS()};$('sVpitch').onchange=()=>K.say('しゅっぱつ！');
+$('sVrate').oninput=()=>{K.S.vrate=+$('sVrate').value;K.saveS()};$('sVrate').onchange=()=>K.say('しゅっぱつ！');
 $('sVol').oninput=()=>{K.S.vol=+$('sVol').value;K.saveS();K.out()};
 $('sVol').onchange=()=>K.note(660,.3,'sine',.2);
 $('sClose').onclick=()=>{$('set').classList.remove('on');buildGrid()};
