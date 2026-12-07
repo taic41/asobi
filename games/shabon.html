@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>しゃぼんだま</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3d9ff;touch-action:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
+<canvas id="cv" aria-label="しゃぼんだま"></canvas>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv'),S=K.canvas(cv),g=S.g;
+let bubbles=[],drops=[],auto=0;
+const flowers=Array.from({length:18},()=>({x:Math.random(),y:Math.random(),c:K.pick(['#fff','#ffd21f','#ff7fb6','#a46bff'])}));
+function add(x,y,r,vx=K.rnd(-20,20),vy=K.rnd(-60,-25)){bubbles.push({x,y,r,vx,vy,ph:Math.random()*6,hue:Math.random()*360,born:0});if(bubbles.length>70)pop(bubbles[0],true)}
+function pop(b,quiet){const i=bubbles.indexOf(b);if(i<0)return;bubbles.splice(i,1);
+  for(let k=0;k<12;k++){const a=k/12*7;drops.push({x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*K.rnd(60,160),vy:Math.sin(a)*K.rnd(60,160),life:.5})}
+  if(!quiet){K.noise(.06,5000,.35,'highpass');K.note(K.pick(K.PENTA.slice(5))*1,.25,'sine',.12)}}
+function bg(t){const W=S.W,H=S.H;
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#bfe0ff');gr.addColorStop(.55,'#f3d9ff');gr.addColorStop(1,'#ffe3ef');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#9fdc8a';g.beginPath();g.moveTo(0,H*.82);g.quadraticCurveTo(W*.3,H*.74,W*.6,H*.8);g.quadraticCurveTo(W*.85,H*.85,W,H*.78);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  for(const f of flowers){const x=f.x*W,y=H*.84+f.y*H*.14;g.fillStyle=f.c;for(let i=0;i<5;i++){const a=i*1.256;g.beginPath();g.arc(x+Math.cos(a)*6,y+Math.sin(a)*6,5,0,7);g.fill()}g.fillStyle='#ffbf1f';g.beginPath();g.arc(x,y,4,0,7);g.fill()}}
+function drawBubble(b,t){
+  const x=b.x,y=b.y,r=b.r*Math.min(1,b.born*4);
+  const gr=g.createRadialGradient(x,y,r*.6,x,y,r);gr.addColorStop(0,'rgba(255,255,255,0.03)');gr.addColorStop(.85,`hsla(${b.hue+t*.05},90%,75%,.25)`);gr.addColorStop(1,`hsla(${b.hue+120+t*.05},90%,70%,.6)`);
+  g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  g.lineWidth=Math.max(1.5,r*.04);g.strokeStyle=`hsla(${b.hue+t*.08},90%,65%,.7)`;g.beginPath();g.arc(x,y,r,Math.PI*.1,Math.PI*1.1);g.stroke();
+  g.strokeStyle=`hsla(${b.hue+180+t*.08},90%,65%,.6)`;g.beginPath();g.arc(x,y,r,Math.PI*1.1,Math.PI*2.1);g.stroke();
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(x-r*.4,y-r*.42,r*.2,r*.11,-.7,0,7);g.fill();
+  g.beginPath();g.arc(x+r*.45,y+r*.4,r*.06,0,7);g.fill();
+}
+let down=null;
+cv.addEventListener('pointerdown',e=>{
+  const x=e.clientX,y=e.clientY;
+  for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];if(Math.hypot(b.x-x,b.y-y)<b.r*1.1){pop(b);return}}
+  down={id:e.pointerId,x,y};add(x,y,K.rnd(28,55));K.note(K.pick(K.PENTA),.3,'sine',.08);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!down||down.id!==e.pointerId)return;const x=e.clientX,y=e.clientY,d=Math.hypot(x-down.x,y-down.y);
+  if(d>34){add(x,y,K.rnd(14,40),(x-down.x)*.8,(y-down.y)*.8-30);down.x=x;down.y=y}
+  else for(const b of bubbles)if(Math.hypot(b.x-x,b.y-y)<b.r*.9&&b.born>.6){pop(b);break}
+});
+const up=e=>{if(down&&down.id===e.pointerId)down=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+K.loop((dt,t)=>{
+  S.begin();bg(t);
+  auto-=dt;if(auto<=0){auto=K.rnd(.5,1.4);add(K.rnd(S.W*.1,S.W*.9),S.H*.9,K.rnd(25,60),K.rnd(-15,15),K.rnd(-70,-35))}
+  for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.born+=dt;b.vx*=1-dt*1.5;b.vy+=(-35-b.vy)*dt*.8;b.x+=(b.vx+Math.sin(t*.002+b.ph)*18)*dt;b.y+=b.vy*dt;
+    if(b.y<-b.r*2||b.x<-b.r*2||b.x>S.W+b.r*2)bubbles.splice(i,1);else drawBubble(b,t)}
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.life-=dt;if(d.life<=0){drops.splice(i,1);continue}d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=300*dt;g.fillStyle=`rgba(150,200,255,${d.life*2})`;g.beginPath();g.arc(d.x,d.y,3,0,7);g.fill()}
+});
+}
+</script></body></html>

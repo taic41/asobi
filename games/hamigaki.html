@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>はみがき しゅっしゅ</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9fbf5;touch-action:none;overscroll-behavior:none;font-family:"M PLUS Rounded 1c",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#again{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);font:800 26px/1 inherit;font-family:inherit;color:#fff;background:#ff5a4e;border:4px solid #ffd0cc;border-radius:999px;min-height:70px;padding:0 36px;display:none}
+</style></head><body>
+<canvas id="cv" aria-label="はみがき"></canvas>
+<button id="again">もういっかい</button>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv');
+const TOTAL=120;
+let teeth=[],germs=[],brush={x:-200,y:-200,on:false},timeLeft=TOTAL,state='go',spawnT=0,M={},ani='くま',shine=[];
+const S=K.canvas(cv,()=>layout()),g=S.g;
+function layout(){const W=S.W,H=S.H,mw=Math.min(W*.8,H*1.05),mh=mw*.52;M={x:W/2,y:H*.56,w:mw,h:mh};
+  teeth=[];const n=6,tw=mw*.8/n;
+  for(let row=0;row<2;row++)for(let i=0;i<n;i++){const x=M.x-mw*.4+tw*(i+.5),cy=row?M.y+mh*.26:M.y-mh*.26;teeth.push({x,y:cy,w:tw*.88,h:mh*.3,row})}
+  for(const gm of germs){const t=teeth[gm.ti];if(t){gm.x=t.x+gm.ox*t.w;gm.y=t.y+gm.oy*t.h}}}
+function addGerm(){const free=teeth.map((_,i)=>i);const ti=K.pick(free),t=teeth[ti];const ox=K.rnd(-.3,.3),oy=K.rnd(-.25,.25);
+  germs.push({ti,ox,oy,x:t.x+ox*t.w,y:t.y+oy*t.h,hp:1,c:K.pick(['#7ad35a','#a46bff','#ff9a2e','#5fd4ff']),ph:Math.random()*6,born:0,fly:null})}
+function start(){germs=[];timeLeft=TOTAL;state='go';ani=K.pick(['くま','ライオン','いぬ','ねこ','ぶた']);for(let i=0;i<6;i++)addGerm();spawnT=8;document.getElementById('again').style.display='none';
+  K.say('はみがき しようね。バイキンを ごしごし してね')}
+document.getElementById('again').onclick=start;
+let swish=0;
+function scrub(x,y,dx,dy){brush.x=x;brush.y=y;if(state!=='go')return;const sp=Math.hypot(dx,dy);
+  for(const gm of germs){if(gm.fly)continue;if(Math.hypot(gm.x-x,gm.y-y)<M.w*.08){gm.hp-=sp*.004+.01;gm.hit=.2;if(gm.hp<=0){gm.fly={vx:K.rnd(-300,300),vy:-K.rnd(300,500),t:0};K.hitstop(.05);K.flash(gm.x,gm.y,M.w*.07);K.popText(gm.x,gm.y-30,'ピカッ','#3d8bff',30);K.tone([880,1175],.06,'triangle',.15);K.burst(gm.x,gm.y,['#fff','#bff3ff'],10,200,.6)}}}
+  swish-=sp;if(swish<=0){swish=90;K.noise(.1,K.rnd(3500,5000),.1,'bandpass')}}
+let prev=null;
+cv.addEventListener('pointerdown',e=>{prev={id:e.pointerId,x:e.clientX,y:e.clientY};brush.on=true;scrub(e.clientX,e.clientY,0,0)});
+cv.addEventListener('pointermove',e=>{if(!prev||prev.id!==e.pointerId)return;scrub(e.clientX,e.clientY,e.clientX-prev.x,e.clientY-prev.y);prev.x=e.clientX;prev.y=e.clientY});
+const up=()=>{prev=null;brush.on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function drawGerm(gm,t){const r=M.w*.045*(gm.hit>0?1.15:1);g.save();g.translate(gm.x,gm.y+Math.sin(t*.008+gm.ph)*3);if(gm.fly)g.rotate(gm.fly.t*8);
+  g.fillStyle=gm.c;g.strokeStyle='#3a2a1a';g.lineWidth=2.5;for(let i=0;i<8;i++){const a=i/8*7+t*.002;g.beginPath();g.moveTo(Math.cos(a)*r*.8,Math.sin(a)*r*.8);g.lineTo(Math.cos(a)*r*1.35,Math.sin(a)*r*1.35);g.stroke();g.beginPath();g.arc(Math.cos(a)*r*1.4,Math.sin(a)*r*1.4,r*.14,0,7);g.fill()}
+  g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();g.fillStyle='#fff';for(const s of[-1,1]){g.beginPath();g.arc(s*r*.35,-r*.15,r*.25,0,7);g.fill()}
+  g.fillStyle='#3a2a1a';for(const s of[-1,1]){g.beginPath();g.arc(s*r*.35,-r*.1,r*.12,0,7);g.fill()}
+  g.beginPath();g.arc(0,r*.3,r*.22,gm.fly?Math.PI*1.15:.15*Math.PI,gm.fly?Math.PI*1.85:.85*Math.PI);g.stroke();g.restore()}
+K.loop((dt,t)=>{
+  S.begin();const W=S.W,H=S.H;g.fillStyle='#e9fbf5';g.fillRect(0,0,W,H);
+  // 顔
+  const C=K.ANIMALS[ani].c,fr=M.w*.62;
+  g.save();g.beginPath();g.rect(0,0,W,M.y-M.h*.62);g.clip();K.drawAnimal(g,ani,M.x,M.y-M.h*.15,fr*.95);g.restore();
+  g.fillStyle=C;g.strokeStyle='#3a2a1a';g.lineWidth=5;g.beginPath();g.ellipse(M.x,M.y,M.w*.62,M.h*.95,0,0,7);g.fill();g.stroke();
+  g.fillStyle='#8c1f2a';g.beginPath();g.ellipse(M.x,M.y,M.w/2,M.h/2+M.h*.08,0,0,7);g.fill();g.stroke();
+  g.fillStyle='#ff7f8f';g.beginPath();g.ellipse(M.x,M.y+M.h*.12,M.w*.25,M.h*.16,0,0,7);g.fill();
+  for(const th of teeth){g.fillStyle='#fff';g.strokeStyle='#c9d6dc';g.lineWidth=2;g.beginPath();g.roundRect(th.x-th.w/2,th.y-th.h/2,th.w,th.h,th.w*.3);g.fill();g.stroke()}
+  if(state==='go'){timeLeft-=dt;spawnT-=dt;const alive=germs.filter(x=>!x.fly).length;
+    if((spawnT<=0||alive===0)&&timeLeft>12){spawnT=K.rnd(5,9);for(let i=0;i<(alive===0?3:1);i++)addGerm()}
+    if(timeLeft<=0||(timeLeft<12&&alive===0)){state='done';germs=germs.filter(x=>x.fly);K.yay();K.pillar(S.W/2,'ピカピカ！');K.praise('ピカピカ！ はみがき じょうずだね');
+      for(const th of teeth)shine.push({x:th.x,y:th.y,life:K.rnd(1,2.5)});document.getElementById('again').style.display='block'}}
+  for(let i=germs.length-1;i>=0;i--){const gm=germs[i];gm.hit=Math.max(0,(gm.hit||0)-dt);if(gm.fly){gm.fly.t+=dt;gm.fly.vy+=900*dt;gm.x+=gm.fly.vx*dt;gm.y+=gm.fly.vy*dt;if(gm.y>H+80){germs.splice(i,1);continue}}drawGerm(gm,t)}
+  for(let i=shine.length-1;i>=0;i--){const s=shine[i];s.life-=dt;if(s.life<=0){shine.splice(i,1);continue}g.save();g.globalAlpha=Math.min(1,s.life);g.fillStyle='#fff6a0';K.star(g,s.x+10,s.y-10,14);g.fill();g.restore()}
+  // 時間の バー（はぶらし）
+  const bw=Math.min(W*.7,520),bx=(W-bw)/2,by=Math.max(16,M.y-M.h*.62-fr*1.25)+0,p=Math.max(0,timeLeft/TOTAL);
+  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.roundRect(bx,14,bw,22,11);g.fill();g.fillStyle='#36c46a';g.beginPath();g.roundRect(bx,14,bw*p,22,11);g.fill();
+  // はぶらし
+  if(brush.on||state==='go'){g.save();g.translate(brush.x,brush.y);g.rotate(-.5+Math.sin(t*.05)*(brush.on?.15:0));g.fillStyle='#3d8bff';g.strokeStyle='#3a2a1a';g.lineWidth=3;g.beginPath();g.roundRect(-10,10,20,110,10);g.fill();g.stroke();
+    g.fillStyle='#fff';g.fillRect(-16,-22,32,32);g.strokeRect(-16,-22,32,32);g.strokeStyle='#9fe3ff';for(let i=-12;i<=12;i+=6){g.beginPath();g.moveTo(i,-22);g.lineTo(i,-36);g.stroke()}g.restore()}
+  K.drawParts(g,dt);
+});
+setTimeout(start,0);
+}
+</script></body></html>

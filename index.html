@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>あそぼう！</title>
+<meta name="claude:search" content="小さな子ども向けのタブレット遊びを16個集めたホーム画面。さがしもの、風船割り、しゃぼんだま、スタンプ、いないいないばあ、ピアノ、動物と乗り物のクイズ、電車、パズル、おふろ、はみがき、おりょうり、かずあそび、おかたづけ、ぬりえ、おやすみモードを大きなボタンから選べます。おうちの人用の設定で、名前、音量、遊ぶ時間のタイマー、写真、表示する遊びを決められる幼児向けアプリ集。">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: あかるく、大きく、迷わない。字が読めなくても絵で選べる。おうちの人の画面だけは落ち着いて
+IDEA: おもちゃ箱のふた。丸いおもちゃのボタンが並ぶ
+PICTURE: 16の大きなタイル、それぞれにその遊びの絵を描く
+COLOUR and TYPE: 空色の地に、タイルごとの原色。M PLUS Rounded 1c
+LAYOUT: 上に小さなタイトルと歯車、下にタイルの格子。遊び中は全面、左下に長押しの「おうち」
+*/
+:root{--ink:#3a2a1a;--red:#ff5a4e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#7cc8ff;color:var(--ink);font-family:"M PLUS Rounded 1c",system-ui,sans-serif;touch-action:manipulation;overscroll-behavior:none}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(14px,env(safe-area-inset-left));
+  background:radial-gradient(circle at 15% 10%,#fff6 0 60px,transparent 61px),radial-gradient(circle at 85% 0%,#fff5 0 90px,transparent 91px),linear-gradient(#7cc8ff,#bfe6ff)}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+h1{flex:1;margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;text-align:center;color:#fff;text-shadow:0 3px 0 #3d8bff,0 6px 0 rgba(0,0,0,.12)}
+.head .sp{width:52px}
+#gear{width:52px;height:52px;border-radius:50%;border:0;padding:0;background:conic-gradient(var(--red) calc(var(--p,0)*1turn),rgba(255,255,255,.6) 0);display:grid;place-items:center;touch-action:none}
+#gear i{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center}
+#gear svg{width:24px;height:24px}
+#tbar{height:8px;border-radius:9px;background:rgba(255,255,255,.5);margin:-4px 0 10px;overflow:hidden;display:none}
+#tbar b{display:block;height:100%;background:#ffbf1f;width:100%}
+.grid{flex:1;min-height:0;display:grid;gap:clamp(8px,1.4vw,16px)}
+.tile{position:relative;border:0;border-radius:24px;padding:0;background:var(--c);box-shadow:0 6px 0 var(--d);cursor:pointer;overflow:hidden;font:inherit;color:#fff}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--d)}
+.tile:focus-visible{outline:5px solid #fff;outline-offset:3px}
+.tile canvas{position:absolute;left:0;top:0;width:100%;height:calc(100% - 2em)}
+.tile span{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:clamp(14px,1.9vw,21px);padding:0 6px 8px;text-shadow:0 2px 0 rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:clip}
+#play{position:fixed;inset:0;display:none;background:#000}
+#play.on{display:block}
+#frame{position:absolute;inset:0;width:100%;height:100%;border:0}
+.hold{position:absolute;width:64px;height:64px;border-radius:50%;border:0;padding:0;background:conic-gradient(var(--red) calc(var(--p,0)*1turn),rgba(255,255,255,.75) 0);box-shadow:0 3px 0 rgba(0,0,0,.2);touch-action:none}
+.hold i{position:absolute;inset:6px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.hold svg{width:30px;height:30px}
+#back{left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.bubble{position:absolute;background:rgba(255,255,255,.92);border-radius:999px;padding:6px 14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.bubble.on{opacity:1}
+#bhint{left:calc(env(safe-area-inset-left) + 84px);bottom:calc(env(safe-area-inset-bottom) + 28px)}
+/* おしまい */
+#bye{position:fixed;inset:0;display:none;place-items:center;background:linear-gradient(#ffcf8a,#ff9aa8);z-index:5;text-align:center}
+#bye.on{display:grid}
+#bye canvas{width:min(60vmin,340px);height:min(60vmin,340px)}
+#bye h2{margin:0;font-size:clamp(36px,7vw,64px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.15)}
+#unlock{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:56px;height:56px}
+#unlock i{font-style:normal;font-size:12px;color:var(--ink)}
+#uhint{right:calc(env(safe-area-inset-right) + 80px);bottom:calc(env(safe-area-inset-bottom) + 28px)}
+/* おうちの人の せってい */
+#set{position:fixed;inset:0;display:none;background:rgba(30,40,60,.45);z-index:6;padding:16px;place-items:center}
+#set.on{display:grid}
+.panel{background:#fff;color:#222;border-radius:24px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:22px 24px;font:16px/1.5 system-ui,-apple-system,sans-serif;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.panel h2{font:800 26px/1.1 "M PLUS Rounded 1c",sans-serif;margin:0 0 4px}
+.panel h3{font-size:16px;margin:20px 0 8px}
+.panel p{margin:0;color:#666;font-size:14px}
+.panel input[type=text]{font-size:17px;padding:10px 12px;border:2px solid #ddd;border-radius:12px;width:100%;max-width:320px}
+.panel input[type=range]{width:100%;max-width:360px;height:44px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.pbtn{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #ddd;background:#fff;color:#222}
+.seg button.on{background:#3d8bff;border-color:#3d8bff;color:#fff}
+.pbtn.main{background:var(--red);border-color:var(--red);color:#fff}
+.phs{display:flex;flex-wrap:wrap;gap:10px}
+.ph{position:relative;width:72px;height:72px;border-radius:14px;background:#f3f3f3 center/cover no-repeat;border:2px solid #eee}
+.ph button{position:absolute;right:-8px;top:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--red);color:#fff;font-weight:800;font-size:16px}
+.ph.add{display:grid;place-items:center;font-size:30px;color:#3d8bff;border:2px dashed #3d8bff;background:#f5f9ff}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gl label{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 10px;border:2px solid #eee;border-radius:12px}
+.gl input{width:22px;height:22px}
+.foot{display:flex;justify-content:flex-end;margin-top:20px}
+.msg{color:var(--red);font-size:14px;min-height:1.3em;margin-top:6px}
+input[type=file]{display:none}
+@media(prefers-reduced-motion:reduce){.tile:active{transform:none}.bubble{transition:none}}
+</style>
+</head>
+<body>
+<div id="home">
+  <div class="head"><div class="sp"></div><h1>あそぼう！</h1><button id="gear" aria-label="おうちの人の せってい（ながおし）"><i><svg viewBox="0 0 24 24"><path fill="#666" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 5-1.9-.3a7 7 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1a7 7 0 0 1-1.5.6l-.3 1.9h-2.4l-.3-1.9a7 7 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6a7 7 0 0 1-.6-1.5l-1.9-.3v-2.4l1.9-.3c.1-.5.3-1 .6-1.5L5.3 7.4 6.9 5.8l1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9h2.4l.3 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.6 1.6-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3z"/></svg></i></button></div>
+  <div id="tbar"><b></b></div>
+  <div class="grid" id="grid"></div>
+  <div class="bubble" id="ghint" style="right:80px;top:calc(env(safe-area-inset-top) + 24px)">ながく おしてね（おうちの人）</div>
+</div>
+<div id="play">
+  <iframe id="frame" title="あそび" allow="autoplay"></iframe>
+  <button class="hold" id="back" aria-label="おうちに もどる（ながおし）"><i><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="#ff5a4e"/></svg></i></button>
+  <div class="bubble" id="bhint">ながく おすと もどるよ</div>
+</div>
+<div id="bye">
+  <div><canvas id="byec" width="600" height="600"></canvas><h2>きょうは おしまい</h2></div>
+  <button class="hold" id="unlock" aria-label="おうちの人：ながおしで もっと あそぶ"><i>おとな</i></button>
+  <div class="bubble" id="uhint">おうちの人が ながく おしてね</div>
+</div>
+<div id="set">
+  <div class="panel" role="dialog" aria-label="おうちの人の せってい">
+    <h2>おうちの人の せってい</h2>
+    <p>ここで決めたことは、この iPad の中にだけ保存されます。</p>
+    <h3>お子さんの名前（ほめるときに呼びます）</h3>
+    <input type="text" id="sName" placeholder="例：たろうくん" maxlength="20">
+    <h3>音の大きさ</h3>
+    <input type="range" id="sVol" min="0" max="1" step="0.05">
+    <h3>遊ぶ時間のタイマー</h3>
+    <div class="seg" id="sTimer"></div>
+    <p id="tLeft" style="margin-top:6px"></p>
+    <h3>写真（「どこかな？」「いないいないばあ」「パズル」で使います）</h3>
+    <div class="phs" id="sPh"></div>
+    <div class="msg" id="sMsg"></div>
+    <input type="file" id="sFile" accept="image/*" multiple>
+    <h3>ホームに出す遊び</h3>
+    <div class="gl" id="sGames"></div>
+    <div class="foot"><button class="pbtn main" id="sClose">とじる</button></div>
+  </div>
+</div>
+<script src="games/kit.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const GAMES=[
+  {f:'sagashi',n:'どこかな？',c:'#ffbf1f',d:'#d99a00'},
+  {f:'fusen',n:'ふうせん',c:'#ff5a4e',d:'#c93b31'},
+  {f:'shabon',n:'しゃぼんだま',c:'#a46bff',d:'#7b45d6'},
+  {f:'stamp',n:'スタンプ',c:'#ff7fb6',d:'#d95a92'},
+  {f:'baa',n:'いないいないばあ',c:'#36c46a',d:'#23984d'},
+  {f:'piano',n:'ピアノ',c:'#3d8bff',d:'#2263c9'},
+  {f:'doubutsu',n:'どうぶつ',c:'#ff9a2e',d:'#d6761a'},
+  {f:'densha',n:'でんしゃ',c:'#2fb7a8',d:'#1d8a7e'},
+  {f:'densha2',n:'でんしゃ2',c:'#5a3fa0',d:'#3b2774'},
+  {f:'puzzle',n:'パズル',c:'#8a5a3b',d:'#653f27'},
+  {f:'ofuro',n:'おふろ',c:'#5fd4ff',d:'#2fa8d6'},
+  {f:'hamigaki',n:'はみがき',c:'#7ad3c0',d:'#46a893'},
+  {f:'oryouri',n:'おりょうり',c:'#ffb35c',d:'#d98a30'},
+  {f:'kazu',n:'かず',c:'#ff6b6b',d:'#cc4545'},
+  {f:'kataduke',n:'おかたづけ',c:'#9b7bff',d:'#7356d6'},
+  {f:'nurie',n:'ぬりえ',c:'#ff8fb1',d:'#d9668a'},
+  {f:'oyasumi',n:'おやすみ',c:'#2b2f6b',d:'#171a45'},
+];
+const ink='#3a2a1a';
+const ICON={
+  sagashi(g,w,h){const r=h*.16;[['#ff8fb1',-1.6,.1],['#7fd1ff',1.6,.1],['#ffd23f',0,-.2]].forEach(([c,a,b])=>{g.fillStyle=c;g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.arc(w/2+a*r,h*.55+b*r,r,0,7);g.fill();g.stroke()});
+    g.fillStyle='#ff5a4e';K.star(g,w/2,h*.55-r*1.25,r*.4);g.fill();g.stroke();g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.arc(w/2+r*1.4,h*.5+r*.9,r*.7,0,7);g.stroke();g.beginPath();g.moveTo(w/2+r*1.9,h*.5+r*1.4);g.lineTo(w/2+r*2.5,h*.5+r*2);g.stroke()},
+  fusen(g,w,h){[['#ffd21f',-.18,.05],['#3d8bff',.18,.02],['#fff',0,-.08]].forEach(([c,a,b])=>{const x=w/2+a*w,y=h*(.45+b),r=h*.2;g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.beginPath();g.moveTo(x,y+r);g.lineTo(x,y+r*2.2);g.stroke();g.fillStyle=c;g.beginPath();g.ellipse(x,y,r*.85,r,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(x-r*.3,y-r*.4,r*.15,r*.22,-.5,0,7);g.fill()})},
+  shabon(g,w,h){[[.38,.5,.22],[.65,.38,.15],[.6,.7,.1],[.25,.28,.08]].forEach(([a,b,c])=>{const r=h*c*1.6;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.arc(w*a,h*b,r,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.ellipse(w*a-r*.4,h*b-r*.4,r*.18,r*.1,-.7,0,7);g.fill()})},
+  stamp(g,w,h){const r=h*.18;g.strokeStyle=ink;g.lineWidth=3;g.fillStyle='#ffd21f';K.star(g,w*.32,h*.42,r);g.fill();g.stroke();g.fillStyle='#fff';K.heart(g,w*.68,h*.38,r*.8);g.fill();g.stroke();g.fillStyle='#5fd4ff';g.beginPath();g.arc(w*.5,h*.72,r*.6,0,7);g.fill();g.stroke()},
+  baa(g,w,h){K.drawAnimal(g,'うさぎ',w/2,h*.5,h*.2);g.fillStyle='#2e9a4a';g.strokeStyle=ink;g.lineWidth=3;for(const[a,r]of[[-.22,.17],[0,.21],[.22,.17]]){g.beginPath();g.arc(w/2+a*w*.7,h*.78,h*r,Math.PI,0);g.fill();g.stroke()}g.fillRect(w*.2,h*.78,w*.6,h*.3)},
+  piano(g,w,h){const kw=w*.11,cs=['#ff4b4b','#ffd21f','#36c46a','#fff','#ff7fb6'];cs.forEach((c,i)=>{g.fillStyle=c;g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.roundRect(w/2+(i-2.5)*kw,h*.2,kw-4,h*.65,8);g.fill();g.stroke()})},
+  doubutsu(g,w,h){K.drawAnimal(g,'ぞう',w*.34,h*.55,h*.18);K.drawAnimal(g,'ライオン',w*.68,h*.52,h*.15,0,true)},
+  densha(g,w,h){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=6;g.beginPath();g.moveTo(w*.05,h*.78);g.lineTo(w*.95,h*.78);g.stroke();
+    [['#ff4b4b',.18],['#ffd21f',.43],['#fff',.68]].forEach(([c,a],i)=>{g.fillStyle=c;g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.roundRect(w*a,h*.42,w*.22,h*.3,8);g.fill();g.stroke();g.fillStyle=ink;g.beginPath();g.arc(w*a+w*.05,h*.74,h*.05,0,7);g.arc(w*a+w*.17,h*.74,h*.05,0,7);g.fill();if(!i)g.fillRect(w*a+w*.03,h*.3,w*.04,h*.13)})},
+  densha2(g,w,h){g.strokeStyle='#e8c870';g.lineWidth=5;g.beginPath();g.ellipse(w/2,h*.55,w*.38,h*.28,0,0,7);g.stroke();
+    const cx=w/2,cy=h*.55-h*.28;g.strokeStyle=ink;g.lineWidth=3;g.fillStyle='#ff4b4b';g.beginPath();g.roundRect(cx-h*.05,cy-h*.2,h*.14,h*.16,4);g.fill();g.stroke();g.beginPath();g.roundRect(cx+h*.06,cy-h*.13,h*.16,h*.09,8);g.fill();g.stroke();
+    g.fillStyle='#ffd21f';g.beginPath();g.roundRect(cx-h*.3,cy-h*.17,h*.22,h*.13,4);g.fill();g.stroke();g.fillStyle=ink;for(const x of[-.24,-.14,0,.14]){g.beginPath();g.arc(cx+x*h,cy-h*.02,h*.035,0,7);g.fill()}
+    g.fillStyle='#3d8bff';g.beginPath();g.roundRect(cx-h*.05,h*.83+h*.0,h*.24,h*.12,4);g.fill();g.stroke()},
+  puzzle(g,w,h){const r=h*.18;g.setLineDash([6,6]);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=3;K.star(g,w*.66,h*.5,r);g.stroke();g.setLineDash([]);g.fillStyle='#ffd21f';g.strokeStyle=ink;K.star(g,w*.33,h*.55,r);g.fill();g.stroke()},
+  ofuro(g,w,h){K.drawAnimal(g,'ぶた',w/2,h*.45,h*.16);g.fillStyle='#fff';g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.roundRect(w*.2,h*.52,w*.6,h*.3,14);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.95)';for(const[a,b,r]of[[.3,.5,.07],[.42,.47,.08],[.6,.5,.07],[.7,.46,.06]]){g.beginPath();g.arc(w*a,h*b,h*r,0,7);g.fill()}},
+  hamigaki(g,w,h){g.fillStyle='#fff';g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.moveTo(w*.38,h*.22);g.bezierCurveTo(w*.28,h*.22,w*.3,h*.5,w*.36,h*.78);g.lineTo(w*.44,h*.55);g.lineTo(w*.52,h*.78);g.bezierCurveTo(w*.58,h*.5,w*.6,h*.22,w*.5,h*.22);g.closePath();g.fill();g.stroke();
+    g.save();g.translate(w*.66,h*.5);g.rotate(-.6);g.fillStyle='#3d8bff';g.beginPath();g.roundRect(-h*.04,-h*.05,h*.08,h*.42,6);g.fill();g.stroke();g.fillStyle='#fff';g.fillRect(-h*.05,-h*.12,h*.1,h*.09);g.strokeRect(-h*.05,-h*.12,h*.1,h*.09);g.restore()},
+  oryouri(g,w,h){g.strokeStyle=ink;g.lineWidth=3;g.fillStyle='#ffe9c4';g.beginPath();g.roundRect(w*.3,h*.4,w*.4,h*.35,10);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.roundRect(w*.28,h*.32,w*.44,h*.12,8);g.fill();g.stroke();g.fillStyle='#ff4b4b';for(const a of[.38,.5,.62]){g.beginPath();g.arc(w*a,h*.3,h*.06,0,7);g.fill();g.stroke()}},
+  kazu(g,w,h){for(let i=0;i<3;i++){const x=w*(.3+i*.2),y=h*.5;g.fillStyle='#ff4b4b';g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.arc(x,y,h*.12,0,7);g.fill();g.stroke();g.fillStyle='#36c46a';g.beginPath();g.ellipse(x+h*.05,y-h*.14,h*.06,h*.03,-.5,0,7);g.fill()}
+    g.fillStyle='#fff';g.font=`800 ${h*.2}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.fillText('1 2 3',w/2,h*.85)},
+  kataduke(g,w,h){g.strokeStyle=ink;g.lineWidth=3;g.fillStyle='#ffd21f';g.beginPath();g.roundRect(w*.25,h*.5,w*.5,h*.3,8);g.fill();g.stroke();g.fillStyle='#ff4b4b';g.beginPath();g.arc(w*.42,h*.42,h*.1,0,7);g.fill();g.stroke();g.fillStyle='#3d8bff';g.fillRect(w*.52,h*.3,h*.16,h*.16);g.strokeRect(w*.52,h*.3,h*.16,h*.16)},
+  nurie(g,w,h){g.strokeStyle=ink;g.lineWidth=3;g.fillStyle='#fff';K.star(g,w*.42,h*.5,h*.25);g.fill();g.stroke();g.save();g.beginPath();K.star(g,w*.42,h*.5,h*.25);g.clip();g.fillStyle='#ffd21f';g.fillRect(w*.42-h*.3,h*.25,h*.3,h*.6);g.restore();K.star(g,w*.42,h*.5,h*.25);g.stroke();
+    g.save();g.translate(w*.72,h*.5);g.rotate(.5);g.fillStyle='#ff4b4b';g.fillRect(-h*.05,-h*.25,h*.1,h*.4);g.strokeRect(-h*.05,-h*.25,h*.1,h*.4);g.beginPath();g.moveTo(-h*.05,h*.15);g.lineTo(0,h*.26);g.lineTo(h*.05,h*.15);g.fill();g.stroke();g.restore()},
+  oyasumi(g,w,h){g.fillStyle='#ffe9a3';g.beginPath();g.arc(w*.45,h*.45,h*.22,0,7);g.fill();g.fillStyle='#2b2f6b';g.beginPath();g.arc(w*.53,h*.38,h*.2,0,7);g.fill();g.fillStyle='#fff6c8';for(const[a,b,r]of[[.7,.3,.05],[.75,.65,.035],[.25,.25,.03]]){K.star(g,w*a,h*b,h*r);g.fill()}}
+};
+const grid=$('grid');
+function visible(){return GAMES.filter(x=>!K.S.hidden.includes(x.f))}
+function buildGrid(){grid.innerHTML='';const vs=visible();
+  for(const gm of vs){const b=document.createElement('button');b.className='tile';b.style.setProperty('--c',gm.c);b.style.setProperty('--d',gm.d);b.setAttribute('aria-label',gm.n);
+    const c=document.createElement('canvas');b.appendChild(c);const s=document.createElement('span');s.textContent=gm.n;b.appendChild(s);b.onclick=()=>open(gm);grid.appendChild(b);gm.cv=c}
+  fit()}
+function fit(){const n=visible().length||1,r=grid.getBoundingClientRect(),ar=(r.width||1)/(r.height||1);let best=1,bs=0;
+  for(let c=1;c<=n;c++){const rows=Math.ceil(n/c),tw=r.width/c,th=r.height/rows,s=Math.min(tw,th*1.15);if(s>bs){bs=s;best=c}}
+  grid.style.gridTemplateColumns=`repeat(${best},minmax(0,1fr))`;grid.style.gridTemplateRows=`repeat(${Math.ceil(n/best)},minmax(0,1fr))`;requestAnimationFrame(drawIcons)}
+function drawIcons(){for(const gm of visible()){const c=gm.cv;if(!c)continue;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const g=c.getContext('2d');g.scale(d,d);try{ICON[gm.f](g,r.width,r.height)}catch(e){}}}
+const ro=new ResizeObserver(fit);ro.observe(grid);
+const play=$('play'),frame=$('frame');
+// ---- タイマー ----
+const TKEY='asobi-timer-end';
+const tEnd=()=>{try{return +localStorage.getItem(TKEY)||0}catch(e){return 0}};
+const setEnd=v=>{try{v?localStorage.setItem(TKEY,String(v)):localStorage.removeItem(TKEY)}catch(e){}};
+function startTimer(){if(K.S.timer>0&&!tEnd())setEnd(Date.now()+K.S.timer*60000)}
+function bye(){frame.src='about:blank';play.classList.remove('on');$('bye').classList.add('on');drawBye(0);K.say((K.S.name?K.S.name+'、':'')+'きょうは おしまい。また あそぼうね',.95,1.3)}
+let byeT=0;function drawBye(t){const c=$('byec'),g=c.getContext('2d');g.clearRect(0,0,600,600);
+  g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(300,330,230,0,7);g.fill();
+  K.drawAnimal(g,'くま',300,340,150,0,false);
+  const a=Math.sin(t*.006)*.5;g.save();g.translate(430,300);g.rotate(-.6+a);g.fillStyle=K.ANIMALS['くま'].c;g.strokeStyle=ink;g.lineWidth=10;g.beginPath();g.ellipse(0,-60,40,70,0,0,7);g.fill();g.stroke();g.restore();
+  if($('bye').classList.contains('on'))byeT=requestAnimationFrame(drawBye)}
+setInterval(()=>{const e=tEnd(),tb=$('tbar');
+  if(K.S.timer>0&&e){tb.style.display='block';tb.firstElementChild.style.width=Math.max(0,(e-Date.now())/(K.S.timer*60000)*100)+'%';if(Date.now()>=e&&!$('bye').classList.contains('on'))bye()}
+  else tb.style.display='none';
+  if($('set').classList.contains('on'))showLeft()},1000);
+function open(gm){if($('bye').classList.contains('on'))return;startTimer();if(tEnd()&&Date.now()>=tEnd()){bye();return}
+  K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
+function close(){frame.src='about:blank';play.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}requestAnimationFrame(fit)}
+// ---- ながおしボタン ----
+function holdBtn(btn,ms,hint,done){let t0=0,raf=0;
+  const tick=()=>{const p=Math.min(1,(performance.now()-t0)/ms);btn.style.setProperty('--p',p);if(p>=1){stop();done();return}raf=requestAnimationFrame(tick)};
+  const stop=()=>{cancelAnimationFrame(raf);btn.style.setProperty('--p',0)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();if(hint){hint.classList.add('on');setTimeout(()=>hint.classList.remove('on'),1800)}raf=requestAnimationFrame(tick)});
+  for(const ev of['pointerup','pointerleave','pointercancel'])btn.addEventListener(ev,stop);
+  btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')done()})}
+holdBtn($('back'),900,$('bhint'),close);
+holdBtn($('unlock'),2000,$('uhint'),()=>{setEnd(0);$('bye').classList.remove('on');cancelAnimationFrame(byeT);openSet()});
+holdBtn($('gear'),1500,$('ghint'),openSet);
+// ---- せってい ----
+const TIMERS=[[0,'なし'],[10,'10分'],[15,'15分'],[20,'20分'],[30,'30分'],[45,'45分']];
+function showLeft(){const e=tEnd();$('tLeft').textContent=K.S.timer&&e?`のこり ${Math.max(0,Math.ceil((e-Date.now())/60000))} 分（最初に遊びを開いた時から数えます）`:K.S.timer?'次に遊びを開いた時からスタートします':''}
+function openSet(){
+  $('sName').value=K.S.name;$('sVol').value=K.S.vol;
+  const st=$('sTimer');st.innerHTML='';for(const[m,l]of TIMERS){const b=document.createElement('button');b.textContent=l;b.className=K.S.timer===m?'on':'';b.onclick=()=>{K.S.timer=m;setEnd(0);K.saveS();openSet()};st.appendChild(b)}
+  showLeft();renderPh();
+  const gl=$('sGames');gl.innerHTML='';for(const gm of GAMES){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!K.S.hidden.includes(gm.f);
+    i.onchange=()=>{K.S.hidden=i.checked?K.S.hidden.filter(x=>x!==gm.f):[...K.S.hidden,gm.f];if(visible().length===0){K.S.hidden=K.S.hidden.filter(x=>x!==gm.f);i.checked=true}K.saveS()};
+    l.appendChild(i);l.appendChild(document.createTextNode(gm.n));gl.appendChild(l)}
+  $('set').classList.add('on')}
+function renderPh(){const box=$('sPh');box.innerHTML='';const list=K.rawPhotos();
+  for(const p of list){const d=document.createElement('div');d.className='ph';d.style.backgroundImage=`url("${p.data}")`;if(p.cut)d.style.backgroundSize='contain';const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','この写真を けす');
+    x.onclick=()=>{K.savePhotos(K.rawPhotos().filter(q=>q.id!==p.id));renderPh()};d.appendChild(x);box.appendChild(d)}
+  const a=document.createElement('button');a.className='ph add';a.textContent='＋';a.setAttribute('aria-label','写真を ふやす');a.onclick=()=>$('sFile').click();box.appendChild(a)}
+$('sFile').onchange=async e=>{const files=[...e.target.files];e.target.value='';let full=false;
+  for(const f of files){const p=await K.loadPhoto(f).catch(()=>null);if(!p)continue;const list=K.rawPhotos();list.push(p);if(!K.savePhotos(list)){full=true;break}}
+  $('sMsg').textContent=full?'これ以上は保存できません。いらない写真を消してください。':'';renderPh()};
+$('sName').oninput=()=>{K.S.name=$('sName').value.trim();K.saveS()};
+$('sVol').oninput=()=>{K.S.vol=+$('sVol').value;K.saveS();K.out()};
+$('sVol').onchange=()=>K.note(660,.3,'sine',.2);
+$('sClose').onclick=()=>{$('set').classList.remove('on');buildGrid()};
+buildGrid();
+if(tEnd()&&Date.now()>=tEnd())bye();
+const sg=GAMES.find(x=>x.f===location.hash.slice(1));if(sg&&!$('bye').classList.contains('on'))open(sg);
+}
+</script>
+</body>
+</html>

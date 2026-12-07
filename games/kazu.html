@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>かず かぞえよう</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e8f7d8;touch-action:none;overscroll-behavior:none;font-family:"M PLUS Rounded 1c",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.lv{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);display:flex;gap:8px}
+.lv button{font:800 18px/1 inherit;font-family:inherit;min-height:50px;padding:0 18px;border-radius:999px;border:3px solid #fff;background:rgba(255,255,255,.75);color:#3a2a1a}
+.lv button.on{background:#ff6b6b;color:#fff}
+</style></head><body>
+<canvas id="cv" aria-label="かず"></canvas>
+<div class="lv"><button data-m="5" class="on">1〜5</button><button data-m="10">1〜10</button></div>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv');
+const NUM=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう','じゅう'];
+const KINDS=[{k:'りんご',c:'#ff4b4b'},{k:'ほし',c:'#ffd21f'},{k:'さかな',c:'#5fd4ff'},{k:'はな',c:'#ff7fb6'},{k:'ひよこ',c:'#ffe04a'},{k:'くるま',c:'#3d8bff'}];
+let max=5,items=[],kind=KINDS[0],counted=0,state='count',stT=0,big=0;
+const S=K.canvas(cv,()=>place()),g=S.g;
+function newRound(){const n=1+Math.floor(Math.random()*max);kind=K.pick(KINDS);counted=0;state='count';stT=0;items=Array.from({length:n},()=>({n:0,j:0}));place();K.say(kind.k+'、 いくつ かな？ さわって かぞえてね')}
+function place(){const W=S.W,H=S.H,n=items.length;if(!n)return;const cols=Math.min(n,5),rows=Math.ceil(n/cols),cw=Math.min(W*.85/cols,200),r=Math.min(cw*.36,H*.6/rows*.36);
+  items.forEach((it,i)=>{const row=Math.floor(i/cols),inRow=row<rows-1?cols:n-cols*(rows-1);it.x=W/2+(i%cols-(inRow-1)/2)*cw;it.y=H*.5+(row-(rows-1)/2)*r*2.8;it.r=r})}
+function drawItem(it,t){const r=it.r,x=it.x,y=it.y-Math.sin(it.j*Math.PI)*r*.6;g.save();g.translate(x,y);g.strokeStyle='#3a2a1a';g.lineWidth=Math.max(2,r*.07);g.fillStyle=kind.c;
+  if(kind.k==='りんご'){g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();g.fillStyle='#36c46a';g.beginPath();g.ellipse(r*.35,-r*1.05,r*.35,r*.16,-.5,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(0,-r*.85);g.lineTo(r*.05,-r*1.2);g.stroke()}
+  else if(kind.k==='ほし'){K.star(g,0,0,r*1.15,r*.5);g.fill();g.stroke()}
+  else if(kind.k==='さかな'){g.beginPath();g.ellipse(0,0,r,r*.6,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-r*.85,0);g.lineTo(-r*1.4,-r*.5);g.lineTo(-r*1.4,r*.5);g.closePath();g.fill();g.stroke();g.fillStyle='#3a2a1a';g.beginPath();g.arc(r*.45,-r*.1,r*.1,0,7);g.fill()}
+  else if(kind.k==='はな'){for(let i=0;i<5;i++){const a=i/5*7;g.beginPath();g.arc(Math.cos(a)*r*.55,Math.sin(a)*r*.55,r*.45,0,7);g.fill();g.stroke()}g.fillStyle='#ffd21f';g.beginPath();g.arc(0,0,r*.4,0,7);g.fill();g.stroke()}
+  else if(kind.k==='ひよこ'){K.drawAnimal(g,'ひよこ',0,0,r)}
+  else{g.beginPath();g.roundRect(-r,-r*.5,r*2,r*.8,r*.2);g.fill();g.stroke();g.beginPath();g.roundRect(-r*.55,-r*.95,r*1.1,r*.5,r*.15);g.fillStyle='#bfe6ff';g.fill();g.stroke();g.fillStyle='#3a2a1a';for(const s of[-1,1]){g.beginPath();g.arc(s*r*.55,r*.35,r*.25,0,7);g.fill()}}
+  g.restore();
+  if(it.n){g.fillStyle='#fff';g.strokeStyle='#3a2a1a';g.lineWidth=3;g.beginPath();g.arc(x+r*.8,y-r*.8,r*.38,0,7);g.fill();g.stroke();g.fillStyle='#ff4b4b';g.font=`800 ${r*.5}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(it.n,x+r*.8,y-r*.78)}}
+cv.addEventListener('pointerdown',e=>{if(state!=='count')return;const it=items.find(i=>Math.hypot(i.x-e.clientX,i.y-e.clientY)<i.r*1.3);if(!it)return;
+  if(it.n){it.j=1;K.say(NUM[it.n]);return}
+  counted++;it.n=counted;it.j=1;K.flash(it.x,it.y,it.r*1.1);K.popText(it.x,it.y-it.r*1.5,String(counted),'#ff5a4e',48);K.note(K.PENTA[Math.min(counted,K.PENTA.length-1)],.3,'triangle',.18);K.say(NUM[counted],1,1.4);
+  if(counted===items.length){state='done';stT=0;setTimeout(()=>{K.yay();big=1;K.shake(5,.2);K.say('ぜんぶで '+NUM[counted]+'！ '+(K.S.name?K.S.name+'、':'')+'よく できたね',1,1.35);K.burst(S.W/2,S.H*.3,K.COLS,50,500)},700)}});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{max=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));newRound()});
+K.loop((dt,t)=>{S.begin();const W=S.W,H=S.H;
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#cdeeff');gr.addColorStop(.6,'#e8f7d8');gr.addColorStop(1,'#b9e39a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(const it of items){it.j=Math.max(0,it.j-dt*2.5);drawItem(it,t)}
+  if(state==='done'){stT+=dt;big=Math.max(0,big-dt*.2);if(stT>.7){const s=Math.min(1,(stT-.7)*4);g.save();g.translate(W/2,H*.2);g.scale(s,s);g.fillStyle='#fff';g.strokeStyle='#ff4b4b';g.lineWidth=8;g.beginPath();g.arc(0,0,Math.min(W,H)*.11,0,7);g.fill();g.stroke();
+    g.fillStyle='#ff4b4b';g.font=`800 ${Math.min(W,H)*.14}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(items.length,0,4);g.restore()}
+    if(stT>4)newRound()}
+  K.drawParts(g,dt)});
+setTimeout(newRound,50);
+}
+</script></body></html>

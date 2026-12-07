@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ピアノ と たいこ</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2350;touch-action:none;overscroll-behavior:none;font-family:"M PLUS Rounded 1c",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.mode{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(255,255,255,.15);padding:6px;border-radius:999px}
+.mode button{font:800 20px/1 inherit;font-family:inherit;min-height:52px;padding:0 24px;border-radius:999px;border:0;background:transparent;color:#fff}
+.mode button.on{background:#fff;color:#2b2350}
+.songs{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translateX(-50%);display:none;gap:6px;flex-wrap:nowrap}
+.songs.on{display:flex}
+.songs button{font:800 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;white-space:nowrap}
+.songs button.on{background:#ffd21f;color:#2b2350;border-color:#ffd21f}
+</style></head><body>
+<canvas id="cv" aria-label="がっき"></canvas>
+<div class="mode"><button data-m="piano" class="on">ピアノ</button><button data-m="song">ひかる</button><button data-m="drum">たいこ</button></div>
+<div class="songs" id="songs"></div>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv');let keys=[],drums=[],mode='piano',notes=[];
+const S=K.canvas(cv,()=>layout()),g=S.g;
+const FREQ=[261.6,293.7,329.6,349.2,392,440,493.9,523.3];
+// みんなの しってる むかしからの メロディ（おとだけ）
+const SONGS=[
+  {n:'きらきらぼし',m:[0,0,4,4,5,5,4,3,3,2,2,1,1,0,4,4,3,3,2,2,1,4,4,3,3,2,2,1,0,0,4,4,5,5,4,3,3,2,2,1,1,0]},
+  {n:'メリーさんのひつじ',m:[2,1,0,1,2,2,2,1,1,1,2,4,4,2,1,0,1,2,2,2,2,1,1,2,1,0]},
+  {n:'かえるのうた',m:[0,1,2,3,2,1,0,2,3,4,5,4,3,2,0,0,0,0,0,0,1,1,2,2,3,3,2,1,0]},
+  {n:'ちょうちょう',m:[4,2,2,3,1,1,0,1,2,3,4,4,4,4,2,2,3,1,1,0,2,4,4,0]},
+];
+let song=0,si=0,songDone=0;
+const KC=['#ff4b4b','#ff9a2e','#ffd21f','#36c46a','#5fd4ff','#3d8bff','#a46bff','#ff7fb6'];
+const DR=[{n:'どん',c:'#ff4b4b'},{n:'とん',c:'#3d8bff'},{n:'しゃーん',c:'#ffd21f'},{n:'しゃん',c:'#36c46a'}];
+function layout(){
+  const W=S.W,H=S.H,top=H*.22,kw=W/8;
+  keys=FREQ.map((f,i)=>({x:i*kw+4,y:top,w:kw-8,h:H-top-10,f,c:KC[i],ani:K.ANIMAL_KEYS[i],hit:0}));
+  const land=W>H,cols=land?4:2,rows=land?1:2,cw=W/cols,ch=(H-top)/rows,r=Math.min(cw,ch)*.4;
+  drums=DR.map((d,i)=>({...d,x:cw*(i%cols+.5),y:top+ch*(Math.floor(i/cols)+.5),r:r*(i===0?1.08:i===2?.95:.85),hit:0,i}));
+}
+function play(k){k.hit=1;if(mode==='song'&&!songDone){const want=SONGS[song].m[si];if(keys.indexOf(k)===want){si++;if(si>=SONGS[song].m.length){songDone=2.5;setTimeout(()=>{K.yay();K.praise('じょうずに ひけたね！');K.burst(S.W/2,S.H*.4,K.COLS,60,500)},400)}}}K.note(k.f,1.2,'triangle',.25);K.note(k.f*2,.6,'sine',.06);notes.push({x:k.x+k.w/2,y:k.y+k.h*.35,c:k.c,t:0,vx:K.rnd(-30,30)})}
+function hitDrum(d){d.hit=1;
+  if(d.i===0){K.shake(4,.12);K.sweep(140,45,.45,'sine',.6);K.noise(.08,300,.4)}
+  if(d.i===1){K.sweep(320,140,.22,'sine',.45);K.noise(.05,1200,.25)}
+  if(d.i===2){K.noise(1.1,6000,.35,'highpass')}
+  if(d.i===3){for(let j=0;j<3;j++)K.noise(.07,7000,.3,'highpass',j*.05)}
+  notes.push({x:d.x,y:d.y-d.r,c:d.c,t:0,vx:K.rnd(-30,30),txt:d.n});
+}
+const held=new Map();
+function at(x,y){if(mode!=='drum')return keys.find(k=>x>=k.x&&x<k.x+k.w&&y>=k.y);return drums.find(d=>Math.hypot(d.x-x,d.y-y)<d.r)}
+cv.addEventListener('pointerdown',e=>{const o=at(e.clientX,e.clientY);held.set(e.pointerId,o);if(!o)return;mode!=='drum'?play(o):hitDrum(o)});
+cv.addEventListener('pointermove',e=>{if(!held.has(e.pointerId)||mode==='drum')return;const o=at(e.clientX,e.clientY);if(o&&o!==held.get(e.pointerId)){held.set(e.pointerId,o);play(o)}});
+const up=e=>held.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const sb=document.getElementById('songs');SONGS.forEach((sg,i)=>{const b=document.createElement('button');b.textContent=sg.n;b.onclick=()=>{song=i;si=0;songDone=0;renderSongs();K.say(sg.n)};sb.appendChild(b)});
+function renderSongs(){[...sb.children].forEach((b,i)=>b.classList.toggle('on',i===song));sb.classList.toggle('on',mode==='song')}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;si=0;songDone=0;renderSongs();if(mode==='song')K.say('ひかった ところを おしてね');document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b))});
+function drawNote(n,dt){n.t+=dt;n.y-=80*dt;n.x+=n.vx*dt;g.save();g.globalAlpha=Math.max(0,1-n.t/1.4);g.fillStyle=n.c;g.font='800 '+(n.txt?28:44)+'px "M PLUS Rounded 1c",sans-serif';g.textAlign='center';g.fillText(n.txt||'♪',n.x,n.y);g.restore()}
+K.loop((dt,t)=>{
+  S.begin();const W=S.W,H=S.H;
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2b2350');gr.addColorStop(1,'#4a3a7a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++){const x=(i*137.5%1)*W||(i*97)%W,y=(i*53)%(H*.15);g.fillRect((i*97)%W,y,2,2)}
+  if(songDone>0){songDone-=dt;if(songDone<=0){song=(song+1)%SONGS.length;si=0;songDone=0;renderSongs()}}
+  const want=mode==='song'&&!songDone?SONGS[song].m[si]:-1;
+  if(mode!=='drum')for(const k of keys){k.hit=Math.max(0,k.hit-dt*3);const d=k.hit*8;
+    g.fillStyle=K.shade(k.c,.7);g.beginPath();g.roundRect(k.x,k.y+8,k.w,k.h-8,18);g.fill();
+    g.fillStyle=k.c;g.beginPath();g.roundRect(k.x,k.y+d,k.w,k.h-8,18);g.fill();
+    g.fillStyle='rgba(255,255,255,.3)';g.beginPath();g.roundRect(k.x+8,k.y+d+8,k.w*.25,k.h*.5,10);g.fill();
+    if(keys.indexOf(k)===want){const pu=.5+Math.sin(t*.01)*.5;g.save();g.shadowColor='#fff';g.shadowBlur=30*pu;g.strokeStyle=`rgba(255,255,255,${.6+pu*.4})`;g.lineWidth=8;g.beginPath();g.roundRect(k.x,k.y+d,k.w,k.h-8,18);g.stroke();g.restore();g.fillStyle='#fff6a0';K.star(g,k.x+k.w/2,k.y-18+Math.sin(t*.008)*6,18);g.fill()}
+    const r=Math.min(k.w*.36,46);K.drawAnimal(g,k.ani,k.x+k.w/2,k.y+k.h-r*1.6+d-k.hit*20,r,0,k.hit>.3)}
+  else for(const d of drums){d.hit=Math.max(0,d.hit-dt*3);const s=1-d.hit*.06,r=d.r*s;
+    if(d.hit>0){g.strokeStyle=`rgba(255,255,255,${d.hit*.6})`;g.lineWidth=6;g.beginPath();g.arc(d.x,d.y,d.r*(1.4-d.hit*.4),0,7);g.stroke()}
+    if(d.i===2){g.fillStyle='#e0b020';g.beginPath();g.ellipse(d.x,d.y,r,r*.9,Math.sin(t*.02)*d.hit*.3,0,7);g.fill();g.strokeStyle='#a87d0a';g.lineWidth=4;for(let j=1;j<5;j++){g.beginPath();g.ellipse(d.x,d.y,r*j/5,r*.9*j/5,0,0,7);g.stroke()}continue}
+    g.fillStyle=K.shade(d.c,.75);g.beginPath();g.ellipse(d.x,d.y+r*.25,r,r*.75,0,0,7);g.fill();
+    g.fillStyle=d.c;g.fillRect(d.x-r,d.y,r*2,r*.25);
+    g.fillStyle='#fff6e0';g.beginPath();g.ellipse(d.x,d.y,r,r*.75,0,0,7);g.fill();g.strokeStyle=d.c;g.lineWidth=r*.1;g.stroke();
+    if(d.i===3){g.fillStyle='#ffd21f';for(let j=0;j<8;j++){const a=j/8*7;g.beginPath();g.arc(d.x+Math.cos(a)*r*1.02,d.y+Math.sin(a)*r*.78,r*.09,0,7);g.fill()}}
+    g.fillStyle='rgba(0,0,0,.08)';g.beginPath();g.ellipse(d.x,d.y,r*.3,r*.22,0,0,7);g.fill()}
+  for(let i=notes.length-1;i>=0;i--){drawNote(notes[i],dt);if(notes[i].t>1.4)notes.splice(i,1)}
+});
+}
+</script></body></html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>おふろ ごしごし</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#d9f3ff;touch-action:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body>
+<canvas id="cv" aria-label="おふろ"></canvas>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv');
+let ani='ぶた',R=100,AX=0,AY=0,dirt=null,dg=null,foam=[],state='wash',stateT=0,checkT=0,initDirt=1,sparkles=[],ducks=[];
+const S=K.canvas(cv,()=>setup(false)),g=S.g;
+function setup(next){
+  const W=S.W,H=S.H;R=Math.min(W,H)*.24;AX=W/2;AY=H*.46;
+  if(next||!dirt){ani=K.pick(K.ANIMAL_KEYS);
+    dirt=document.createElement('canvas');dirt.width=Math.ceil(R*3);dirt.height=Math.ceil(R*3);dg=dirt.getContext('2d');
+    for(let i=0;i<18;i++){const a=Math.random()*7,d=Math.sqrt(Math.random())*R*.9,x=dirt.width/2+Math.cos(a)*d,y=dirt.height/2+Math.sin(a)*d,r=K.rnd(R*.08,R*.2);
+      dg.fillStyle=K.pick(['#8a5a3b','#7a6040','#9b7a55']);dg.globalAlpha=.85;dg.beginPath();for(let k=0;k<9;k++){const b=k/9*7,rr=r*K.rnd(.7,1.1);dg.lineTo(x+Math.cos(b)*rr,y+Math.sin(b)*rr)}dg.fill()}
+    dg.globalAlpha=1;initDirt=count();state='wash';foam=[];
+    ducks=[{x:.25,ph:0,c:'#ffd21f'},{x:.75,ph:2,c:'#ff9a2e'}];
+    setTimeout(()=>K.say(ani+' さん、どろんこ。あらって あげてね'),300)}
+}
+function count(){const d=dg.getImageData(0,0,dirt.width,dirt.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>30)n++;return n||1}
+let last=null,squeak=0;
+function rub(x,y){if(state!=='wash')return;
+  const dx=x-AX+dirt.width/2,dy=y-AY+dirt.height/2;dg.globalCompositeOperation='destination-out';dg.beginPath();dg.arc(dx,dy,R*.2,0,7);dg.fill();dg.globalCompositeOperation='source-over';
+  if(Math.hypot(x-AX,y-AY)<R*1.3&&Math.random()<.6)foam.push({x:x+K.rnd(-20,20),y:y+K.rnd(-20,20),r:K.rnd(8,22),life:K.rnd(2,4),vy:K.rnd(-20,-5)});
+  squeak-=1;if(squeak<=0){squeak=6;K.noise(.08,K.rnd(1800,3000),.12,'bandpass')}}
+cv.addEventListener('pointerdown',e=>{last={id:e.pointerId};rub(e.clientX,e.clientY);
+  for(const d of ducks){const dx=S.W*d.x,dy=S.H*.86;if(Math.hypot(e.clientX-dx,e.clientY-dy)<50){d.jump=1;K.sweep(900,1300,.15,'square',.05);K.say('ぴっ')}}});
+cv.addEventListener('pointermove',e=>{if(last&&last.id===e.pointerId)rub(e.clientX,e.clientY)});
+const up=()=>last=null;cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function drawDuck(x,y,c,t){g.save();g.translate(x,y);g.strokeStyle='#3a2a1a';g.lineWidth=3;g.fillStyle=c;g.beginPath();g.ellipse(0,0,34,22,0,0,7);g.fill();g.stroke();g.beginPath();g.arc(18,-24,16,0,7);g.fill();g.stroke();
+  g.fillStyle='#ff6b2e';g.beginPath();g.moveTo(32,-26);g.lineTo(46,-22);g.lineTo(32,-18);g.closePath();g.fill();g.stroke();g.fillStyle='#3a2a1a';g.beginPath();g.arc(22,-28,3,0,7);g.fill();g.restore()}
+K.loop((dt,t)=>{
+  S.begin();const W=S.W,H=S.H;
+  // タイルのかべ
+  g.fillStyle='#d9f3ff';g.fillRect(0,0,W,H);g.strokeStyle='rgba(120,180,220,.35)';g.lineWidth=2;for(let x=0;x<W;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=60){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  // シャワー
+  if(state==='rinse'){g.fillStyle='#bbb';g.fillRect(AX+R*1.2,0,14,H*.08);g.beginPath();g.ellipse(AX+R*.9,H*.09,50,18,0,0,7);g.fill();
+    g.strokeStyle='rgba(120,190,255,.7)';g.lineWidth=3;for(let i=0;i<14;i++){const x=AX+R*.9+K.rnd(-60,60)-((t*.4+i*40)%100)*.3;g.beginPath();g.moveTo(x,H*.11);g.lineTo(x-14,H*.11+K.rnd(R*1.5,R*2.6));g.stroke()}}
+  const bob=Math.sin(t*.003)*R*.03;
+  K.drawAnimal(g,ani,AX,AY+bob,R,Math.sin(t*.002)*.04,state==='happy');
+  g.save();g.globalAlpha=state==='rinse'?Math.max(0,1-stateT):1;g.drawImage(dirt,AX-dirt.width/2,AY+bob-dirt.height/2);g.restore();
+  // よくそう
+  const tw=Math.min(W*.86,R*4.2),tx=(W-tw)/2,ty=AY+R*.55;
+  g.fillStyle='rgba(120,200,255,.55)';g.fillRect(tx+10,ty,tw-20,H-ty);
+  for(const d of ducks){d.jump=Math.max(0,(d.jump||0)-dt*2);drawDuck(W*d.x+Math.sin(t*.001+d.ph)*30,H*.86+Math.sin(t*.003+d.ph)*5-Math.sin((d.jump||0)*Math.PI)*40,d.c,t)}
+  g.fillStyle='#ffffff';g.strokeStyle='#3a2a1a';g.lineWidth=4;g.beginPath();g.roundRect(tx,ty+R*.35,tw,H-ty,30);g.fill();g.stroke();
+  g.fillStyle='#ff9fbf';g.fillRect(tx,ty+R*.35+30,tw,14);
+  // あわ
+  for(let i=foam.length-1;i>=0;i--){const f=foam[i];f.life-=dt*(state==='rinse'?3:1);f.y+=f.vy*dt;if(f.life<=0){foam.splice(i,1);continue}
+    g.fillStyle=`rgba(255,255,255,${Math.min(.95,f.life)})`;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill();g.strokeStyle=`rgba(160,200,255,${Math.min(.6,f.life)})`;g.lineWidth=1.5;g.stroke()}
+  for(let i=sparkles.length-1;i>=0;i--){const s=sparkles[i];s.life-=dt;if(s.life<=0){sparkles.splice(i,1);continue}g.save();g.globalAlpha=Math.min(1,s.life*2);g.fillStyle='#fff6a0';K.star(g,s.x,s.y,s.r*(1+Math.sin(s.life*10)*.2));g.fill();g.restore()}
+  K.drawParts(g,dt);
+  stateT+=dt;checkT-=dt;
+  if(state==='wash'&&checkT<=0){checkT=.4;if(count()/initDirt<.06){state='rinse';stateT=0;K.noise(1.6,3000,.25,'lowpass');K.say('シャワーで ながすよー')}}
+  if(state==='rinse'&&stateT>1.6){state='happy';stateT=0;dg.clearRect(0,0,dirt.width,dirt.height);K.yay();K.pillar(AX,'ピカピカ！');K.praise('ピカピカ！ きれいに なったね');
+    for(let i=0;i<14;i++)sparkles.push({x:AX+K.rnd(-R*1.2,R*1.2),y:AY+K.rnd(-R*1.2,R*.8),r:K.rnd(8,18),life:K.rnd(1,2.5)})}
+  if(state==='happy'&&stateT>3.5)setup(true);
+});
+}
+</script></body></html>

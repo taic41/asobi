@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ぺたぺた スタンプ</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff8e8;touch-action:none;overscroll-behavior:none;font-family:"M PLUS Rounded 1c",system-ui,sans-serif}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#clear{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);font:800 22px/1 inherit;font-family:inherit;color:#fff;background:#ff5a4e;border:4px solid #ffd0cc;border-radius:999px;min-height:64px;padding:0 28px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+#clear:active{transform:translateY(3px)}
+</style></head><body>
+<canvas id="cv" aria-label="スタンプ"></canvas>
+<button id="clear">ぜんぶ ぽい</button>
+<script src="kit.js"></script>
+<script>
+{
+const cv=document.getElementById('cv'),S=K.canvas(cv),g=S.g;
+const KINDS=['star','flower','heart','sun','animal','animal','dot'];
+let stamps=[],falling=false,cur=null;
+function make(x,y,size,kind,col,ani){stamps.push({x,y,size,kind,col,ani,age:0,rot:K.rnd(-.4,.4),vy:0,vr:0});if(stamps.length>260)stamps.shift();
+  const idx=Math.max(0,Math.min(K.PENTA.length-1,Math.floor((1-y/S.H)*K.PENTA.length)));K.note(K.PENTA[idx],.4,'triangle',.16)}
+function drawStamp(s){
+  const k=s.age<.35?1+Math.sin(s.age/.35*Math.PI)*.35*(1-s.age/.35)-(1-s.age/.35)*.6:1, r=s.size*Math.max(.05,k);
+  g.save();g.translate(s.x,s.y);g.rotate(s.rot);g.lineWidth=Math.max(2,r*.08);g.strokeStyle='#3a2a1a';g.fillStyle=s.col;
+  if(s.kind==='star'){K.star(g,0,0,r,r*.45);g.fill();g.stroke()}
+  else if(s.kind==='heart'){K.heart(g,0,0,r*.85);g.fill();g.stroke()}
+  else if(s.kind==='flower'){for(let i=0;i<6;i++){const a=i*Math.PI/3;g.beginPath();g.arc(Math.cos(a)*r*.55,Math.sin(a)*r*.55,r*.42,0,7);g.fill();g.stroke()}g.fillStyle='#ffd21f';g.beginPath();g.arc(0,0,r*.38,0,7);g.fill();g.stroke()}
+  else if(s.kind==='sun'){g.fillStyle='#ffbf1f';for(let i=0;i<10;i++){g.save();g.rotate(i*Math.PI/5);g.beginPath();g.moveTo(-r*.15,-r*.6);g.lineTo(0,-r*1.05);g.lineTo(r*.15,-r*.6);g.fill();g.restore()}g.fillStyle='#ffd21f';g.beginPath();g.arc(0,0,r*.65,0,7);g.fill();g.stroke();
+    g.fillStyle='#3a2a1a';for(const q of[-1,1]){g.beginPath();g.arc(q*r*.22,-r*.08,r*.07,0,7);g.fill()}g.beginPath();g.arc(0,r*.12,r*.25,.15*Math.PI,.85*Math.PI);g.stroke()}
+  else if(s.kind==='animal'){g.rotate(-s.rot*.5);K.drawAnimal(g,s.ani,0,0,r*.8)}
+  else{g.beginPath();g.arc(0,0,r*.7,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(-r*.25,-r*.25,r*.18,0,7);g.fill()}
+  g.restore();
+}
+function bg(){g.fillStyle='#fff8e8';g.fillRect(0,0,S.W,S.H);g.fillStyle='rgba(200,170,120,.18)';for(let y=20;y<S.H;y+=36)for(let x=20;x<S.W;x+=36){g.beginPath();g.arc(x,y,2,0,7);g.fill()}}
+cv.addEventListener('pointerdown',e=>{if(falling)return;const kind=K.pick(KINDS);
+  cur={id:e.pointerId,x:e.clientX,y:e.clientY,kind,col:K.pick(K.COLS),ani:K.pick(K.ANIMAL_KEYS)};
+  make(e.clientX,e.clientY,K.rnd(46,64)*Math.min(1.2,S.W/900+.3),kind,cur.col,cur.ani)});
+cv.addEventListener('pointermove',e=>{if(!cur||cur.id!==e.pointerId||falling)return;const x=e.clientX,y=e.clientY;
+  if(Math.hypot(x-cur.x,y-cur.y)>42){cur.x=x;cur.y=y;cur.col=cur.kind==='animal'?cur.col:K.pick(K.COLS);make(x,y,K.rnd(22,32),cur.kind,cur.col,cur.ani)}});
+const up=e=>{if(cur&&cur.id===e.pointerId)cur=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+document.getElementById('clear').onclick=()=>{if(!stamps.length||falling)return;falling=true;K.sweep(900,200,.6,'sine',.2);K.shake(8,.35);
+  for(const s of stamps){s.vy=K.rnd(-300,-80);s.vx=K.rnd(-150,150);s.vr=K.rnd(-6,6)}};
+K.loop((dt)=>{S.begin();bg();
+  for(let i=stamps.length-1;i>=0;i--){const s=stamps[i];s.age+=dt;if(falling){s.vy+=1400*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;s.rot+=s.vr*dt;if(s.y>S.H+120)stamps.splice(i,1)}}
+  if(falling&&!stamps.length){falling=false;K.say('きれいに なったね')}
+  for(const s of stamps)drawStamp(s);
+});
+}
+</script></body></html>
