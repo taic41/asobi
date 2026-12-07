@@ -54,10 +54,10 @@ try{speechSynthesis.addEventListener('voiceschanged',()=>{jp=null})}catch(e){}
 const tts=(s,rate=.95,pitch=1.3)=>{if(!K.voice)return;try{const ss=speechSynthesis;if(!jp||jpKey!==K.S.voice){jp=pickV();jpKey=K.S.voice}ss.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='ja-JP';if(jp)u.voice=jp;u.rate=rate*(K.S.vrate||1);u.pitch=Math.max(.5,Math.min(2,1+(pitch-1)*.5+((K.S.vpitch||1)-1)));u.volume=Math.min(1,K.S.vol*1.1);ss.speak(u)}catch(e){}};
 const VBASE=new URL('../voice/',document.currentScript&&document.currentScript.src||location.href).href;
 let VIDX=null,vSrc=null;const vBuf={};
-fetch(VBASE+'index.json').then(r=>r.ok?r.json():null).then(j=>{VIDX=j}).catch(()=>{});
+const VP=fetch(VBASE+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{VIDX=j}).catch(()=>{VIDX={}});
 const vGet=f=>vBuf[f]||(vBuf[f]=fetch(VBASE+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,ng)=>K.ac().decodeAudioData(b,ok,ng))).catch(e=>{delete vBuf[f];throw e}));
 K.preVoice=list=>{if(!VIDX)return;for(const s of list){const f=VIDX[s.replace(/\s/g,'')];if(f)vGet(f).catch(()=>{})}};
-K.say=(s,rate,pitch)=>{if(!K.voice||!s)return;let t=s;const nm=K.S.name;if(nm)t=t.split(nm+'、').join('').split('、'+nm).join('');const f=!K.S.voice&&VIDX&&VIDX[t.replace(/\s/g,'')];
+K.say=(s,rate,pitch)=>{if(!K.voice||!s)return;if(!VIDX&&!K.S.voice){VP.then(()=>K.say(s,rate,pitch));return}let t=s;const nm=K.S.name;if(nm)t=t.split(nm+'、').join('').split('、'+nm).join('');const f=!K.S.voice&&VIDX&&VIDX[t.replace(/\s/g,'')];
   if(!f){tts(s,rate,pitch);return}
   try{speechSynthesis.cancel()}catch(e){}
   const my=Symbol();K._vTok=my;

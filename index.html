@@ -125,7 +125,7 @@ input[type=file]{display:none}
     <div class="foot"><button class="pbtn main" id="sClose">とじる</button></div>
   </div>
 </div>
-<script src="games/kit.js"></script>
+<script src="games/kit.js?v=1796683667"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -204,7 +204,7 @@ setInterval(()=>{const e=tEnd(),tb=$('tbar');
   else tb.style.display='none';
   if($('set').classList.contains('on'))showLeft()},1000);
 function open(gm){if($('bye').classList.contains('on'))return;startTimer();if(tEnd()&&Date.now()>=tEnd()){bye();return}
-  K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
+  K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html?v=1796683667';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
 function close(){frame.src='about:blank';play.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}requestAnimationFrame(fit)}
 // ---- ながおしボタン ----
 function holdBtn(btn,ms,hint,done){let t0=0,raf=0;
