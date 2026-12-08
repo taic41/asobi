@@ -71,45 +71,7 @@ K.heart=(g,x,y,s)=>{g.beginPath();g.moveTo(x,y+s*.9);g.bezierCurveTo(x-s*1.3,y,x
 K.shade=(h,k=.72)=>{const n=parseInt(h.slice(1),16);return`rgb(${(n>>16)*k|0},${(n>>8&255)*k|0},${(n&255)*k|0})`};
 
 // ---- どうぶつ（オリジナルのまるい動物たち）----
-K.ANIMALS={
-  ねこ:{c:'#f6c38e',cry:'にゃーん'},いぬ:{c:'#e9bf8f',cry:'わんわん'},くま:{c:'#b07d55',cry:'ぐおー'},うさぎ:{c:'#fffaf3',cry:'ぴょんぴょん'},
-  ぶた:{c:'#ffd0da',cry:'ぶーぶー'},かえる:{c:'#a9dc8e',cry:'けろけろ'},うし:{c:'#fffaf3',cry:'もーもー'},ひよこ:{c:'#ffe68f',cry:'ぴよぴよ'},
-  ぞう:{c:'#cdd5e2',cry:'ぱおーん'},ライオン:{c:'#f6c870',cry:'がおー'},にわとり:{c:'#fffaf3',cry:'こけこっこー'}
-};
-K.ANIMAL_KEYS=Object.keys(K.ANIMALS);
-K.drawAnimal=(g,k,x,y,r,rot=0,open=false)=>{
-  const C=K.ANIMALS[k].c;
-  g.save();g.translate(x,y);g.rotate(rot);g.lineWidth=Math.max(1.5,r*.065);g.strokeStyle='#6b4a35';g.lineJoin='round';g.fillStyle=C;
-  const two=f=>{for(const s of[-1,1]){g.save();g.scale(s,1);f();g.restore()}};
-  if(k==='ねこ')two(()=>{g.beginPath();g.moveTo(r*.3,-r*.8);g.lineTo(r*.8,-r*1.15);g.lineTo(r*.85,-r*.4);g.closePath();g.fill();g.stroke();g.fillStyle='#ffc2c2';g.beginPath();g.moveTo(r*.45,-r*.78);g.lineTo(r*.74,-r*.98);g.lineTo(r*.76,-r*.55);g.closePath();g.fill();g.fillStyle=C});
-  if(k==='うさぎ')two(()=>{g.beginPath();g.ellipse(r*.35,-r*1.2,r*.18,r*.5,.15,0,7);g.fill();g.stroke();g.fillStyle='#ffb3c7';g.beginPath();g.ellipse(r*.35,-r*1.18,r*.08,r*.34,.15,0,7);g.fill();g.fillStyle=C});
-  if(k==='くま'||k==='ぶた')two(()=>{g.beginPath();g.arc(r*.7,-r*.7,r*.28,0,7);g.fill();g.stroke()});
-  if(k==='いぬ')two(()=>{g.beginPath();g.ellipse(r*.9,-r*.1,r*.22,r*.5,-.3,0,7);g.fillStyle='#c48d5e';g.fill();g.stroke();g.fillStyle=C});
-  if(k==='かえる')two(()=>{g.beginPath();g.arc(r*.45,-r*.85,r*.3,0,7);g.fill();g.stroke();g.fillStyle='#6b4a35';g.beginPath();g.arc(r*.45,-r*.85,r*.12,0,7);g.fill();g.fillStyle=C});
-  if(k==='うし')two(()=>{g.fillStyle='#f5e6c8';g.beginPath();g.moveTo(r*.35,-r*.85);g.lineTo(r*.5,-r*1.25);g.lineTo(r*.6,-r*.8);g.closePath();g.fill();g.stroke();g.fillStyle=C;g.beginPath();g.ellipse(r*1,-r*.35,r*.3,r*.15,.3,0,7);g.fill();g.stroke()});
-  if(k==='ぞう')two(()=>{g.beginPath();g.ellipse(r*.95,-r*.05,r*.55,r*.7,.2,0,7);g.fill();g.stroke();g.fillStyle='#f3c4cf';g.beginPath();g.ellipse(r*1,-r*.05,r*.32,r*.45,.2,0,7);g.fill();g.fillStyle=C});
-  if(k==='ライオン'){g.fillStyle='#e0a05a';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.beginPath();g.arc(Math.cos(a)*r*1.05,Math.sin(a)*r*1.05,r*.38,0,7);g.fill();g.stroke()}g.fillStyle=C;two(()=>{g.beginPath();g.arc(r*.62,-r*.72,r*.2,0,7);g.fill();g.stroke()})}
-  if(k==='にわとり'){g.fillStyle='#ff4b4b';for(const a of[-.25,0,.25]){g.beginPath();g.arc(a*r,-r*1.02,r*.2,0,7);g.fill();g.stroke()}g.fillStyle=C}
-  if(k==='ひよこ'){g.beginPath();g.moveTo(-r*.1,-r*.95);g.quadraticCurveTo(0,-r*1.35,r*.15,-r*.95);g.stroke()}
-  g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();
-  if(k==='うし'){g.fillStyle='#6b4a35';g.beginPath();g.ellipse(-r*.5,-r*.45,r*.28,r*.2,.4,0,7);g.fill();g.beginPath();g.ellipse(r*.6,r*.05,r*.18,r*.14,0,0,7);g.fill()}
-  if(['ねこ','いぬ','くま','ライオン','うさぎ'].includes(k)){g.fillStyle='#fff6ea';g.beginPath();g.ellipse(0,r*.34,r*.36,r*.26,0,0,7);g.fill()}
-  g.fillStyle='#6b4a35';
-  if(k==='かえる'){two(()=>{g.fillStyle=C;g.beginPath();g.arc(r*.45,-r*.85,r*.3,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(r*.45,-r*.85,r*.2,0,7);g.fill();g.fillStyle='#6b4a35';g.beginPath();g.ellipse(r*.45,-r*.82,r*.09,r*.12,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(r*.42,-r*.88,r*.035,0,7);g.fill()});g.fillStyle='#6b4a35'}else two(()=>{g.beginPath();g.ellipse(r*.33,-r*.02,r*.085,r*.11,0,0,7);g.fill()});
-  g.fillStyle='#fff';if(k!=='かえる')two(()=>{g.beginPath();g.arc(r*.305,-r*.06,r*.035,0,7);g.fill()});
-  if(k==='ぶた'){g.fillStyle='#ff8fae';g.beginPath();g.ellipse(0,r*.25,r*.28,r*.2,0,0,7);g.fill();g.stroke();g.fillStyle='#6b4a35';two(()=>{g.beginPath();g.arc(r*.1,r*.25,r*.05,0,7);g.fill()})}
-  else if(k==='うし'){g.fillStyle='#ffc2cf';g.beginPath();g.ellipse(0,r*.38,r*.42,r*.26,0,0,7);g.fill();g.stroke();g.fillStyle='#6b4a35';two(()=>{g.beginPath();g.arc(r*.15,r*.38,r*.06,0,7);g.fill()})}
-  else if(k==='ぞう'){g.fillStyle=C;g.beginPath();g.moveTo(-r*.18,r*.05);g.quadraticCurveTo(-r*.2,r*.9,r*.15,r*1.15);g.lineTo(r*.32,r*1.0);g.quadraticCurveTo(r*.1,r*.8,r*.18,r*.05);g.closePath();g.fill();g.stroke();if(open){g.fillStyle='#e0705f';g.beginPath();g.ellipse(r*.42,r*.45,r*.1,r*.13,0,0,7);g.fill();g.stroke()}}
-  else if(k==='にわとり'){g.fillStyle='#ff9a2e';g.beginPath();g.moveTo(-r*.16,r*.1);g.lineTo(r*.16,r*.1);g.lineTo(0,open?r*.42:r*.32);g.closePath();g.fill();g.stroke();g.fillStyle='#ff4b4b';g.beginPath();g.ellipse(r*.02,r*.45,r*.08,r*.13,0,0,7);g.fill()}
-  else if(k==='ひよこ'){g.fillStyle='#ff9a2e';g.beginPath();g.moveTo(-r*.16,r*.12);g.lineTo(r*.16,r*.12);g.lineTo(0,open?r*.42:r*.32);g.closePath();g.fill();g.stroke()}
-  if(!['ひよこ','うし','ぶた','ぞう','にわとり'].includes(k)){
-    if(open){g.fillStyle='#e0705f';g.beginPath();g.ellipse(0,r*.32,r*.16,r*.2,0,0,7);g.fill();g.stroke()}
-    else{if(k!=='かえる'){g.fillStyle='#6b4a35';g.beginPath();g.ellipse(0,r*.22,r*.07,r*.05,0,0,7);g.fill()}g.beginPath();g.arc(-r*.09,r*.3,r*.09,.1*Math.PI,.9*Math.PI);g.arc(r*.09,r*.3,r*.09,.1*Math.PI,.9*Math.PI);g.stroke()}
-  }
-  g.fillStyle='rgba(255,140,130,.45)';two(()=>{g.beginPath();g.ellipse(r*.6,r*.2,r*.15,r*.1,0,0,7);g.fill()});
-  g.globalAlpha=.35;g.fillStyle='#fff';g.beginPath();g.ellipse(-r*.4,-r*.55,r*.22,r*.12,-.6,0,7);g.fill();g.globalAlpha=1;
-  g.restore();
-};
+/* どうぶつキャラは chara.js（キャラクター図鑑）にあります */
 
 // ---- かみふぶき ----
 K.parts=[];

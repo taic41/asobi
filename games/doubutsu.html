@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff3c4;touch-action:n
 </style></head><body>
 <canvas id="cv" aria-label="どうぶつ"></canvas>
 <div class="top"><div class="seg"><button data-m="free" class="on">さわる</button><button data-m="quiz">クイズ</button><button data-m="car">のりもの</button></div><div class="q" id="q"></div><button class="again" id="again">もういちど</button></div>
-<script src="kit.js?v=1796687400"></script>
+<script src="kit.js?v=1796688000"></script><script src="chara.js?v=1796688000"></script>
 <script>
 {
 const cv=document.getElementById('cv');
@@ -33,19 +33,20 @@ function body(g,r,c){g.fillStyle=c;g.strokeStyle='#3a2a1a';g.lineWidth=r*.06;g.b
 function light(g,r,c){g.fillStyle=Math.floor(performance.now()/250)%2?c:'#ffe';g.beginPath();g.roundRect(-r*.2,-r*.72,r*.4,r*.2,r*.08);g.fill();g.stroke()}
 const CAR_KEYS=Object.keys(CARS);let mode='free',items=[],quiz=null,busy=false;
 const S=K.canvas(cv,()=>layout()),g=S.g;
+let FREE=null;function freeSet(){if(!FREE)FREE=K.ANIMAL_KEYS.slice().sort(()=>Math.random()-.5).slice(0,12);return FREE}
 function layout(){
-  const W=S.W,H=S.H,top=H*.2,list=mode==='free'?K.ANIMAL_KEYS:quiz?quiz.opts:[];
+  const W=S.W,H=S.H,top=H*.2,list=mode==='free'?freeSet():quiz?quiz.opts:[];
   const n=list.length||1,land=W>H,cols=mode==='free'?(land?4:3):(land?n:1),rows=Math.ceil(n/cols),cw=W/cols,ch=(H-top)/rows,r=Math.min(cw,ch)*.3;
   const old=new Map(items.map(i=>[i.k,i]));
   items=list.map((k,i)=>Object.assign(old.get(k)||{k,jump:0,talk:0,wig:0},{x:cw*(i%cols+.5),y:top+ch*(Math.floor(i/cols)+.55),r}));
 }
 function newQuiz(){
-  const pool=mode==='car'?CAR_KEYS:K.ANIMAL_KEYS;const ans=K.pick(pool),others=pool.filter(k=>k!==ans).sort(()=>Math.random()-.5).slice(0,2);
+  const pool=mode==='car'?CAR_KEYS:K.QUIZ_KEYS;const ans=K.pick(pool),others=pool.filter(k=>k!==ans).sort(()=>Math.random()-.5).slice(0,2);
   quiz={ans,opts:[ans,...others].sort(()=>Math.random()-.5)};items=[];layout();
   document.getElementById('q').textContent=mode==='car'?'この おとは どれ？':K.ANIMALS[ans].cry+' は どれ？';ask();
 }
 function ask(){if(mode==='car'){K.say('この おとは どれかな？',.95,1.3);setTimeout(()=>CARS[quiz.ans].snd(),1600)}else K.say(K.ANIMALS[quiz.ans].cry+'、 は、 どれかな？',.9,1.3)}
-function setMode(m){mode=m;busy=false;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===m));
+function setMode(m){mode=m;if(m==='free')FREE=null;busy=false;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===m));
   const qz=m!=='free';document.getElementById('q').style.display=qz?'block':'none';document.getElementById('again').style.display=qz?'block':'none';
   if(qz)newQuiz();else{quiz=null;items=[];layout()}}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
