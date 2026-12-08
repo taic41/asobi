@@ -20,24 +20,24 @@ h1{margin:4px 0 12px;text-align:center;color:#6b4a35;font-size:28px}
 </style></head><body>
 <div id="list"><h1>どうぶつ ずかん</h1><div class="grid" id="grid"></div></div>
 <div id="big"><canvas id="bc"></canvas></div>
-<script src="kit.js?v=1796688000"></script><script src="chara.js?v=1796688000"></script>
+<script src="kit.js?v=1796688340"></script><script src="chara.js?v=1796688340"></script>
 <script>
 {
 const grid=document.getElementById('grid'),big=document.getElementById('big'),bc=document.getElementById('bc');
 const dpr=Math.min(2,devicePixelRatio||1);
-const cards=[];
+const cards=[],coll=K.coll();document.querySelector('h1').textContent=`どうぶつ ずかん（${Object.keys(coll).length}/${K.ANIMAL_KEYS.length}）`;
 for(const k of K.ANIMAL_KEYS){
-  const A=K.ANIMALS[k],d=document.createElement('div');d.className='card'+(A.rare?' rare':'');
+  const A=K.ANIMALS[k],got=!!coll[k],d=document.createElement('div');d.className='card'+(got&&A.star>=4?' rare':'');
   const c=document.createElement('canvas');c.width=c.height=150*dpr;d.appendChild(c);
-  const b=document.createElement('b');b.textContent=k;d.appendChild(b);grid.appendChild(d);
-  cards.push({k,c,t:Math.random()*6});
-  d.onclick=()=>show(k);
+  const b=document.createElement('b');b.textContent=got?k:'？？？';d.appendChild(b);grid.appendChild(d);
+  cards.push({k,c,t:Math.random()*6,got});
+  d.onclick=()=>got?show(k):(K.say('ガチャで あえるよ'),K.note(330,.2,'sine',.1));
 }
-function drawCards(t){for(const o of cards){const g=o.c.getContext('2d'),s=o.c.width;g.clearRect(0,0,s,s);K.drawAnimal(g,o.k,s/2,s*.56+Math.sin(t*.002+o.t)*s*.015,s*.26,Math.sin(t*.0015+o.t)*.05)}}
+function drawCards(t){for(const o of cards){const g=o.c.getContext('2d'),s=o.c.width;g.clearRect(0,0,s,s);K.drawAnimal(g,o.k,s/2,s*.56+Math.sin(t*.002+o.t)*s*.015,s*.26,Math.sin(t*.0015+o.t)*.05);if(!o.got){g.globalCompositeOperation='source-atop';g.fillStyle='#cdbfae';g.fillRect(0,0,s,s);g.globalCompositeOperation='source-over';g.fillStyle='#fff';g.font=`900 ${s*.22}px sans-serif`;g.textAlign='center';g.fillText('？',s/2,s*.64)}}}
 // 大きく見る
 const S=K.canvas(bc),g=S.g;let cur=null,ct=0,talk=0,spin=0;
 function show(k){cur=k;ct=0;talk=0;spin=0;big.classList.add('on');K.tone([523,659,784],.08,'triangle',.12);
-  const A=K.ANIMALS[k];if(A.rare){K.pillar(S.W/2,'レア！');K.burst(S.W/2,S.H*.45,['#ffd56b','#ffc2dc','#bfe9ff'],40,400)}
+  const A=K.ANIMALS[k];if(A.star>=4){K.pillar(S.W/2,'レア！');K.burst(S.W/2,S.H*.45,['#ffd56b','#ffc2dc','#bfe9ff'],40,400)}
   K.say(k+' さん');setTimeout(()=>{if(cur===k){talk=1.6;K.say(A.cry,1,1.4)}},1300)}
 bc.addEventListener('pointerdown',e=>{
   if(!cur)return;const r=Math.min(S.W,S.H)*.25,dx=e.clientX-S.W/2,dy=e.clientY-S.H*.47;

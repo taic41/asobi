@@ -153,7 +153,13 @@ const ORDER=['ねこ','いぬ','くま','うさぎ','ぶた','かえる','うし
   'ハムスター','うま','ひつじ','やぎ','かも','はと','ふくろう','さる','りす','きつね','しか','アライグマ','かめ','へび','たこ',
   'しまうま','きりん','とら','おおかみ','ペンギン','いるか','さめ','わし','はくちょう',
   'くろひょう','パンダ','ユニコーン','ドラゴン'];
-K.ANIMALS={};for(const k of ORDER)K.ANIMALS[k]=Object.assign({n:k},CH[k]);
+// レア度（★1〜5）: ガチャや図鑑で使う
+const STAR={ドラゴン:5,ユニコーン:5,パンダ:4,くろひょう:4,とら:4,ぞう:3,きりん:3,ライオン:3,わし:3,さめ:3,いるか:3,ペンギン:3,おおかみ:3,
+  くま:2,はくちょう:2,へび:2,たこ:2,しまうま:2,きつね:2,しか:2,かめ:2,アライグマ:2,さる:2,ふくろう:2};
+K.ANIMALS={};for(const k of ORDER)K.ANIMALS[k]=Object.assign({n:k,star:STAR[k]||1},CH[k]);
+// あつめた キャラ（ガチャ）: 最初から いつもの なかま は いる
+K.coll=()=>{try{const c=JSON.parse(localStorage.getItem('asobi-coll')||'null');if(c)return c}catch(e){}const c={};for(const k of ORDER.slice(0,11))c[k]=1;return c};
+K.saveColl=c=>{try{localStorage.setItem('asobi-coll',JSON.stringify(c))}catch(e){}};
 K.ANIMAL_KEYS=ORDER.slice();
 K.QUIZ_KEYS=ORDER.filter(k=>CH[k].quiz);
 K.BASIC_KEYS=ORDER.slice(0,11);
