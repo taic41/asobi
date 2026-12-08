@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a2250;touch-action:n
 <canvas id="cv" aria-label="ガチャ"></canvas>
 <div id="cnt"></div>
 <div id="ui"><button id="one">1かい</button><button id="ten">10れん</button><button id="all" style="display:none">ぜんぶ あける</button></div>
-<script src="kit.js?v=202612081"></script><script src="chara.js?v=202612081"></script>
+<script src="kit.js?v=202612082"></script><script src="chara.js?v=202612082"></script>
 <script>
 {
 const cv=document.getElementById('cv'),S=K.canvas(cv,()=>place()),g=S.g;
@@ -31,9 +31,13 @@ function pick(){const s=roll(),pool=K.ANIMAL_KEYS.filter(k=>K.ANIMALS[k].star===
 function capCol(s,t){if(s===5){const h=(t*200)%360;return[`hsl(${h},90%,75%)`,`hsl(${(h+60)%360},85%,60%)`]}return RC[s]}
 
 let state='idle',turnT=0,caps=[],big=null,machShake=0,handle=0,T=0;
-const M={};function place(){const W=S.W,H=S.H;M.x=W/2;M.r=Math.min(W*.22,H*.17);M.y=Math.max(M.r*1.45,H*.3);
-  const n=caps.length,cols=n>5?5:n,rows=Math.ceil(n/5),cw=Math.min(150,W/(cols+1)),gy=n>5?H*.84:H*.75;
-  caps.forEach((c,i)=>{c.hx=W/2+((i%5)-(cols-1)/2)*cw;c.hy=n>5?gy-(rows-1-Math.floor(i/5))*Math.min(cw*.95,H*.16)-H*.04:gy;c.r=Math.min(46,cw*.32)})}
+const M={I:{},R:{}};function place(){const W=S.W,H=S.H;M.x=W/2;const top=60,bot=H-150;
+  M.I.r=Math.min(W*.3,(bot-top)/3.15,H*.2);M.I.y=top+((bot-top)-3.05*M.I.r)/2+1.4*M.I.r;
+  const n=Math.max(1,caps.length),cols=Math.min(5,n),rows=Math.ceil(n/5),cw=Math.min(150,W/(cols+1)),cr=Math.min(46,cw*.32),rh=Math.min(cw*.85,cr*2.9),
+    lastY=H-110-cr*1.6,firstY=lastY-(rows-1)*rh,gTop=firstY-cr-16;
+  M.R.r=Math.min(M.I.r,(gTop-top)/3.1);M.R.y=top+((gTop-top)-3.05*M.R.r)/2+1.4*M.R.r;
+  caps.forEach((c,i)=>{c.hx=W/2+((i%5)-(cols-1)/2)*cw;c.hy=firstY+Math.floor(i/5)*rh;c.r=cr});
+  if(M.r===undefined){M.r=M.I.r;M.y=M.I.y}}
 place();
 let uiKey='';function setUI(){const a=state==='idle'&&!big,b=state==='wait'&&!big&&caps.length>1&&caps.some(c=>!c.open&&!c.opening),key=a+'|'+b;if(key===uiKey)return;uiKey=key;bOne.style.display=bTen.style.display=a?'':'none';bAll.style.display=b?'':'none'}
 setUI();
@@ -115,13 +119,14 @@ K.loop((dt,t)=>{T+=dt;const W=S.W,H=S.H;
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#3a2f6e');gr.addColorStop(1,'#7b5aa6');g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++){const x=(i*173)%W,y=(i*97)%(H*.7),s=1+Math.sin(T*2+i)*1;g.beginPath();g.arc(x,y,Math.max(.3,s),0,7);g.fill()}
   machShake=Math.max(0,machShake-dt*2);
+  {const tg=(caps.length&&state!=='turn')?M.R:M.I,k=Math.min(1,dt*5);M.r+=(tg.r-M.r)*k;M.y+=(tg.y-M.y)*k}
   if(state==='turn'){turnT+=dt;handle+=dt*8;machShake=.6;if(Math.floor(turnT*6)!==Math.floor((turnT-dt)*6))K.noise(.04,1800,.25);
     if(turnT>1.1){state='drop';caps.forEach(c=>{c.x=M.x;c.y=M.y+M.r*1.3;c.vx=0;c.vy=0;c.t=-c.delay})}}
   if(state==='drop'){let all=true;for(const c of caps){c.t+=dt;if(c.t<0){all=false;continue}
       const k=Math.min(1,c.t*2.2),e=1-Math.pow(1-k,3);c.x=M.x+(c.hx-M.x)*e;c.y=M.y+M.r*1.3+(c.hy-M.y-M.r*1.3)*e-Math.sin(k*Math.PI)*M.r*.5;
       if(k>=1&&!c.landed){c.landed=true;K.dust(c.x,c.y+c.r,6);K.note(523+c.s*90,.12,'triangle',.12)}if(k<1)all=false}
     if(all){state='wait';setUI();if(caps.length>1)K.say('さわって あけてね')}}
-  if(state==='idle'){g.fillStyle='rgba(255,255,255,.9)';g.font=`800 ${Math.max(16,M.r*.13)}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.fillText('ボタンか ガチャを さわってね',W/2,H-110)}
+  if(state==='idle'&&!caps.length){g.fillStyle='rgba(255,255,255,.9)';g.font=`800 ${Math.max(16,M.r*.13)}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.fillText('ボタンか ガチャを さわってね',W/2,H-110)}
   drawMachine(T);
   for(const c of caps){if(state==='turn')break;if(c.t!==undefined&&c.t<0)continue;
     if(c.opening){c.opening+=dt;if(c.opening>.45&&c.shown<c.s){c.shown=Math.min(c.s,c.shown+1);c.opening=.2;K.flash(c.x,c.y,c.r*2);K.shake(4,.15);K.tone([784,1047],.06,'square',.08)}

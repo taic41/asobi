@@ -125,11 +125,11 @@ input[type=file]{display:none}
     <div class="foot"><button class="pbtn main" id="sClose">とじる</button></div>
   </div>
 </div>
-<script src="games/kit.js?v=202612081"></script><script src="games/chara.js?v=202612081"></script>
+<script src="games/kit.js?v=202612082"></script><script src="games/chara.js?v=202612082"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const APP_VER='2026.12.08.1';
+const APP_VER='2026.12.08.2';
 document.getElementById('ver').textContent='ver '+APP_VER;
 // あたらしい バージョンが あったら 自動で こうしん（ホーム画面に置いたアプリ用）
 function checkUpdate(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
@@ -217,7 +217,7 @@ setInterval(()=>{const e=tEnd(),tb=$('tbar');
   else tb.style.display='none';
   if($('set').classList.contains('on'))showLeft()},1000);
 function open(gm){if($('bye').classList.contains('on'))return;startTimer();if(tEnd()&&Date.now()>=tEnd()){bye();return}
-  K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html?v=202612081';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
+  K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html?v=202612082';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
 let lockT=0,downOK=true;
 document.addEventListener('pointerdown',()=>{downOK=Date.now()>lockT},true);
 function close(){setTimeout(checkUpdate,300);downOK=false;lockT=Date.now()+400;frame.src='about:blank';play.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}requestAnimationFrame(fit)}
