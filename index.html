@@ -184,7 +184,7 @@ const grid=$('grid');
 function visible(){return GAMES.filter(x=>!K.S.hidden.includes(x.f))}
 function buildGrid(){grid.innerHTML='';const vs=visible();
   for(const gm of vs){const b=document.createElement('button');b.className='tile';b.style.setProperty('--c',gm.c);b.style.setProperty('--d',gm.d);b.setAttribute('aria-label',gm.n);
-    const c=document.createElement('canvas');b.appendChild(c);const s=document.createElement('span');s.textContent=gm.n;b.appendChild(s);b.onclick=()=>open(gm);grid.appendChild(b);gm.cv=c}
+    const c=document.createElement('canvas');b.appendChild(c);const s=document.createElement('span');s.textContent=gm.n;b.appendChild(s);b.onclick=()=>{if(downOK)open(gm)};grid.appendChild(b);gm.cv=c}
   fit()}
 function fit(){const n=visible().length||1,r=grid.getBoundingClientRect(),ar=(r.width||1)/(r.height||1);let best=1,bs=0;
   for(let c=1;c<=n;c++){const rows=Math.ceil(n/c),tw=r.width/c,th=r.height/rows,s=Math.min(tw,th*1.15);if(s>bs){bs=s;best=c}}
@@ -209,7 +209,9 @@ setInterval(()=>{const e=tEnd(),tb=$('tbar');
   if($('set').classList.contains('on'))showLeft()},1000);
 function open(gm){if($('bye').classList.contains('on'))return;startTimer();if(tEnd()&&Date.now()>=tEnd()){bye();return}
   K.note(784,.15,'sine',.12);frame.src='games/'+gm.f+'.html?v=1796688340';play.classList.add('on');try{location.hash=gm.f}catch(e){}}
-function close(){frame.src='about:blank';play.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}requestAnimationFrame(fit)}
+let lockT=0,downOK=true;
+document.addEventListener('pointerdown',()=>{downOK=Date.now()>lockT},true);
+function close(){downOK=false;lockT=Date.now()+400;frame.src='about:blank';play.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}requestAnimationFrame(fit)}
 // ---- ながおしボタン ----
 function holdBtn(btn,ms,hint,done){let t0=0,raf=0;
   const tick=()=>{const p=Math.min(1,(performance.now()-t0)/ms);btn.style.setProperty('--p',p);if(p>=1){stop();done();return}raf=requestAnimationFrame(tick)};
