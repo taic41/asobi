@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#e9fbf5;touch-action:n
 </style></head><body>
 <canvas id="cv" aria-label="はみがき"></canvas>
 <button id="again">もういっかい</button>
-<script src="kit.js?v=1796688340"></script><script src="chara.js?v=1796688340"></script>
+<script src="kit.js?v=202612081"></script><script src="chara.js?v=202612081"></script>
 <script>
 {
 const cv=document.getElementById('cv');
@@ -32,8 +32,10 @@ function scrub(x,y,dx,dy){brush.x=x;brush.y=y;if(state!=='go')return;const sp=Ma
   for(const gm of germs){if(gm.fly)continue;if(Math.hypot(gm.x-x,gm.y-y)<M.w*.08){gm.hp-=sp*.004+.01;gm.hit=.2;if(gm.hp<=0){gm.fly={vx:K.rnd(-300,300),vy:-K.rnd(300,500),t:0};K.hitstop(.05);K.flash(gm.x,gm.y,M.w*.07);K.popText(gm.x,gm.y-30,'ピカッ','#3d8bff',30);K.tone([880,1175],.06,'triangle',.15);K.burst(gm.x,gm.y,['#fff','#bff3ff'],10,200,.6)}}}
   swish-=sp;if(swish<=0){swish=90;K.noise(.1,K.rnd(3500,5000),.1,'bandpass')}}
 let prev=null;
-cv.addEventListener('pointerdown',e=>{prev={id:e.pointerId,x:e.clientX,y:e.clientY};brush.on=true;scrub(e.clientX,e.clientY,0,0)});
-cv.addEventListener('pointermove',e=>{if(!prev||prev.id!==e.pointerId)return;scrub(e.clientX,e.clientY,e.clientX-prev.x,e.clientY-prev.y);prev.x=e.clientX;prev.y=e.clientY});
+// ゆびで ブラシが かくれないように、ブラシの あたまを ゆびの すこし うえに
+const ofy=e=>e.pointerType==='mouse'?0:Math.min(90,S.H*.1);
+cv.addEventListener('pointerdown',e=>{prev={id:e.pointerId,x:e.clientX,y:e.clientY};brush.on=true;scrub(e.clientX,e.clientY-ofy(e),0,0)});
+cv.addEventListener('pointermove',e=>{if(!prev||prev.id!==e.pointerId)return;scrub(e.clientX,e.clientY-ofy(e),e.clientX-prev.x,e.clientY-prev.y);prev.x=e.clientX;prev.y=e.clientY});
 const up=()=>{prev=null;brush.on=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function drawGerm(gm,t){const r=M.w*.045*(gm.hit>0?1.15:1);g.save();g.translate(gm.x,gm.y+Math.sin(t*.008+gm.ph)*3);if(gm.fly)g.rotate(gm.fly.t*8);
   g.fillStyle=gm.c;g.strokeStyle='#3a2a1a';g.lineWidth=2.5;for(let i=0;i<8;i++){const a=i/8*7+t*.002;g.beginPath();g.moveTo(Math.cos(a)*r*.8,Math.sin(a)*r*.8);g.lineTo(Math.cos(a)*r*1.35,Math.sin(a)*r*1.35);g.stroke();g.beginPath();g.arc(Math.cos(a)*r*1.4,Math.sin(a)*r*1.4,r*.14,0,7);g.fill()}
